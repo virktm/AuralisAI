@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auralis AI — Benutzerhandbuch / User Guide</title>
+<style>
+  :root{--bg:#0e1726;--panel:#16213a;--panel2:#1c2a4a;--text:#e8edf6;
+        --muted:#8fa1bf;--accent:#36c5b9;--accent2:#2596be;--amber:#f0a832;
+        --red:#e5484d;--green:#46a758;--radius:12px}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{position:sticky;top:0;z-index:5;background:var(--panel);
+         display:flex;align-items:center;gap:12px;padding:14px 20px;
+         box-shadow:0 2px 8px rgba(0,0,0,.4)}
+  header h1{font-size:19px;margin:0;flex:1}
+  header h1 b{color:var(--accent)}
+  .langwrap{display:flex;border:1px solid var(--accent2);border-radius:8px;overflow:hidden}
+  .langwrap button{background:none;border:0;color:var(--muted);
+                   padding:6px 16px;font-weight:700;cursor:pointer;font-size:15px}
+  .langwrap button.on{background:var(--accent2);color:#fff}
+  main{max-width:860px;margin:0 auto;padding:24px 20px 80px}
+  h2{color:var(--accent);font-size:21px;margin:38px 0 10px;
+     border-bottom:1px solid var(--panel2);padding-bottom:6px}
+  h3{font-size:16.5px;margin:22px 0 6px;color:var(--text)}
+  p{margin:8px 0}
+  .box{background:var(--panel);border-radius:var(--radius);padding:14px 18px;margin:12px 0}
+  .warn{border-left:4px solid var(--amber)}
+  .danger{border-left:4px solid var(--red)}
+  .ok{border-left:4px solid var(--green)}
+  code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  code{background:var(--panel2);padding:2px 6px;border-radius:6px}
+  pre{background:var(--panel2);padding:12px 14px;border-radius:var(--radius);
+      overflow-x:auto;line-height:1.5}
+  table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14.5px}
+  th,td{border:1px solid var(--panel2);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--panel2)}
+  .flag-red{color:var(--red);font-weight:700}
+  .flag-amber{color:var(--amber);font-weight:700}
+  .flag-green{color:var(--green);font-weight:700}
+  .step{display:flex;gap:14px;margin:14px 0;align-items:flex-start}
+  .step .n{flex:0 0 34px;height:34px;border-radius:50%;background:var(--accent2);
+           color:#fff;font-weight:800;display:flex;align-items:center;
+           justify-content:center}
+  .muted{color:var(--muted)}
+  [data-lang]{display:none}
+  html[data-show="de"] [data-lang="de"]{display:revert}
+  html[data-show="en"] [data-lang="en"]{display:revert}
+  footer{color:var(--muted);font-size:13px;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Auralis <b>AI</b> — <span data-lang="de">Benutzerhandbuch</span><span data-lang="en">User Guide</span></h1>
+  <div class="langwrap">
+    <button id="bDe" onclick="setLang('de')">DE</button>
+    <button id="bEn" onclick="setLang('en')">EN</button>
+  </div>
+</header>
+<main>
+
+<!-- ====================== WHAT IS IT ====================== -->
+<section>
+  <h2><span data-lang="de">1. Was ist Auralis AI?</span><span data-lang="en">1. What is Auralis AI?</span></h2>
+  <p data-lang="de">Auralis AI ist ein zweisprachiger (DE/EN) Live-Schreibassistent für das
+  Arzt-Patient-Gespräch. Er läuft als Web-App (PWA) auf Telefon und Laptop, transkribiert
+  das Gespräch in Echtzeit, markiert sicherheitskritische Begriffe und erstellt nach
+  ärztlicher Korrektur einen strukturierten ARZTBRIEF. <b>Die gesamte KI läuft lokal auf
+  Ihrem Laptop</b> — Audio, Bilder und Transkript verlassen das Gerät nicht.</p>
+  <p data-lang="en">Auralis AI is a bilingual (DE/EN) live scribe for the clinician–patient
+  conversation. It runs as a web app (PWA) on phone and laptop, transcribes the conversation
+  in real time, flags safety-critical terms, and — after physician review — generates a
+  structured ARZTBRIEF (clinical note). <b>All AI runs locally on your laptop</b> — audio,
+  images and transcript never leave the machine.</p>
+  <div class="box danger">
+    <span data-lang="de"><b>Kein Medizinprodukt.</b> Auralis AI ist ein Dokumentations-Werkzeug,
+    keine Diagnose-Hilfe. Jede Ausgabe muss ärztlich geprüft werden. Ein echter Patienteneinsatz
+    wirft MDR- und DSGVO-Pflichten auf, die dieses Projekt nicht abdeckt.</span>
+    <span data-lang="en"><b>Not a medical device.</b> Auralis AI is a documentation tool, not a
+    diagnostic aid. Every output must be physician-reviewed. Real patient use raises MDR and
+    GDPR obligations that this project does not cover.</span>
+  </div>
+</section>
+
+<!-- ====================== SETUP ====================== -->
+<section>
+  <h2><span data-lang="de">2. Installation &amp; Start</span><span data-lang="en">2. Setup &amp; Start</span></h2>
+  <h3 data-lang="de">Voraussetzungen</h3>
+  <h3 data-lang="en">Prerequisites</h3>
+  <p data-lang="de">Python 3.12 auf dem Laptop. Optional, für volle Funktion:
+  <a style="color:var(--accent)" href="https://ollama.com">Ollama</a> (lokale Modelle für
+  Bildbeschreibung und Arztbrief) — <code>./run.sh</code> bietet an, Ollama selbst zu
+  installieren, falls es fehlt.</p>
+  <p data-lang="en">Python 3.12 on the laptop. Optional, for full functionality:
+  <a style="color:var(--accent)" href="https://ollama.com">Ollama</a> (local models for image
+  description and note generation) — <code>./run.sh</code> offers to install Ollama itself
+  if it's missing.</p>
+  <pre>git clone https://github.com/virktm/AuralisAI.git
+cd AuralisAI/backend
+./run.sh</pre>
+  <p data-lang="de"><code>./run.sh</code> ist der einzige Befehl, den Sie brauchen — beim
+  ersten Lauf erstellt es die virtuelle Umgebung, installiert die Python-Abhängigkeiten
+  (inkl. faster-whisper), prüft Ollama und zieht <code>medgemma</code> /
+  <code>llama3.2:3b</code> falls nötig, und startet danach den Server. Jeder Schritt
+  überspringt sich selbst, wenn er schon erledigt ist — erneutes Ausführen kostet beim
+  Tagesgebrauch nichts extra.</p>
+  <p data-lang="en"><code>./run.sh</code> is the only command you need — the first time, it
+  creates the virtual environment, installs the Python dependencies (incl. faster-whisper),
+  checks Ollama and pulls <code>medgemma</code> / <code>llama3.2:3b</code> if missing, then
+  starts the server. Every step skips itself if already done — re-running it for day-to-day
+  use costs nothing extra.</p>
+  <p data-lang="de">Dann im Browser öffnen: <code>http://localhost:8000</code> auf dem Laptop,
+  oder <code>http://&lt;Laptop-IP&gt;:8000</code> auf dem Telefon (gleiches WLAN).</p>
+  <p data-lang="en">Then open in the browser: <code>http://localhost:8000</code> on the laptop,
+  or <code>http://&lt;laptop-ip&gt;:8000</code> on your phone (same Wi-Fi).</p>
+  <div class="box ok">
+    <span data-lang="de"><b>Läuft sofort, auch ohne Modelle:</b> Die App erkennt automatisch,
+    was installiert ist. Fehlt faster-whisper oder Ollama, liefert sie deutlich markierte
+    <code>[STUB]</code>-Platzhalter statt abzustürzen. Das Status-Abzeichen oben rechts zeigt
+    <b>ASR: live</b> oder <b>ASR: stub</b>.</span>
+    <span data-lang="en"><b>Runs immediately, even without models:</b> the app auto-detects
+    what is installed. If faster-whisper or Ollama is missing it returns clearly marked
+    <code>[STUB]</code> placeholders instead of crashing. The badge in the top-right shows
+    <b>ASR: live</b> or <b>ASR: stub</b>.</span>
+  </div>
+  <h3 data-lang="de">Welche Modelle nutzt die App?</h3>
+  <h3 data-lang="en">Which models does the app use?</h3>
+  <p data-lang="de">Nicht ein Modell, sondern drei Slots — und die sicherheitskritischen
+  Teile nutzen bewusst gar keins:</p>
+  <p data-lang="en">Not one model but three slots — and the safety-critical parts
+  deliberately use none:</p>
+  <table>
+    <tr><th data-lang="de">Stufe</th><th data-lang="de">Modell</th><th data-lang="de">Konfiguration</th>
+        <th data-lang="en">Stage</th><th data-lang="en">Model</th><th data-lang="en">Configured in</th></tr>
+    <tr><td><span data-lang="de">Spracherkennung</span><span data-lang="en">Speech-to-text</span></td>
+        <td>faster-whisper, <span data-lang="de">Standard</span><span data-lang="en">default</span> <code>medium</code></td>
+        <td><code>backend/asr.py</code> — <code>WHISPER_MODEL</code>, <code>WHISPER_DEVICE</code>, <code>WHISPER_COMPUTE</code></td></tr>
+    <tr><td><span data-lang="de">Bildbeschreibung</span><span data-lang="en">Image description</span></td>
+        <td>MedGemma 4B <span data-lang="de">über lokales Ollama</span><span data-lang="en">via local Ollama</span></td>
+        <td><code>backend/vision.py</code> — <code>OLLAMA_VISION_MODEL</code></td></tr>
+    <tr><td><span data-lang="de">Arztbrief-Erstellung</span><span data-lang="en">Note generation</span></td>
+        <td>Llama 3.2 3B <span data-lang="de">über Ollama — austauschbarer Standard</span><span data-lang="en">via Ollama — pluggable default</span></td>
+        <td><code>backend/note.py</code> — <code>LLM_MODEL</code>, <code>LLM_ENDPOINT</code></td></tr>
+    <tr><td><span data-lang="de">Sicherheits-Flagger + Grounding-Prüfung</span><span data-lang="en">Safety flagger + grounding check</span></td>
+        <td><b><span data-lang="de">Kein Modell</span><span data-lang="en">No model</span></b> — regex + difflib</td>
+        <td><code>backend/flagger.py</code>, <code>backend/note.py</code></td></tr>
+  </table>
+  <p data-lang="de">Jeder Slot erkennt automatisch, ob sein Modell verfügbar ist; fehlt es,
+  liefert die Stufe markierte <code>[STUB]</code>-Ausgaben statt abzustürzen. MedGemma ist
+  als einziges Modell bewusst festgelegt (medizinisches VLM, beschreiben statt
+  diagnostizieren); als Brief-LLM funktioniert jedes Ollama-Modell.</p>
+  <p data-lang="en">Each slot auto-detects whether its model is available; if missing, that
+  stage returns marked <code>[STUB]</code> output instead of failing. MedGemma is the only
+  model fixed by design intent (medical VLM, describe-not-diagnose); any Ollama model works
+  as the note LLM.</p>
+  <h3 data-lang="de">Modellwahl per Umgebungsvariablen</h3>
+  <h3 data-lang="en">Model selection via environment variables</h3>
+  <pre>WHISPER_MODEL=large-v3 WHISPER_DEVICE=cuda WHISPER_COMPUTE=float16 ./run.sh
+OLLAMA_VISION_MODEL=medgemma   LLM_MODEL=llama3.2:3b   LLM_ENDPOINT=http://localhost:11434</pre>
+  <div class="box warn">
+    <span data-lang="de"><b>HTTPS auf dem Telefon:</b> Mikrofon und Service Worker funktionieren
+    auf fremden Geräten nur über HTTPS. Für Tests einen TLS-Reverse-Proxy oder Tunnel
+    verwenden; <code>localhost</code> auf dem Laptop ist davon ausgenommen.</span>
+    <span data-lang="en"><b>HTTPS on the phone:</b> microphone and service worker only work on
+    remote devices over HTTPS. Use a TLS reverse proxy or tunnel for testing;
+    <code>localhost</code> on the laptop is exempt.</span>
+  </div>
+  <h3 data-lang="de">Die Statusanzeige oben rechts (offline / ASR: live / ASR: stub)</h3>
+  <h3 data-lang="en">The status badge top right (offline / ASR: live / ASR: stub)</h3>
+  <p data-lang="de">Das kleine Abzeichen neben dem DE/EN-Schalter zeigt den Zustand der
+  Verbindung zwischen App und Backend — und ob echte Spracherkennung verfügbar ist:</p>
+  <p data-lang="en">The small badge next to the DE/EN toggle shows the state of the
+  connection between the app and the backend — and whether real speech recognition is
+  available:</p>
+  <table>
+    <tr><th data-lang="de">Anzeige</th><th data-lang="de">Bedeutung</th><th data-lang="de">Was tun?</th>
+        <th data-lang="en">Badge</th><th data-lang="en">Meaning</th><th data-lang="en">What to do</th></tr>
+    <tr>
+      <td><code>offline</code></td>
+      <td><span data-lang="de">Keine WebSocket-Verbindung zum Backend. Normal vor der
+      ersten Konsultation (die Verbindung wird erst bei „Konsultation starten" aufgebaut).
+      Erscheint auch, wenn der Server nicht läuft, die Seite als Datei
+      (<code>file://</code>) geöffnet wurde, oder die Verbindung mitten in der Sitzung
+      abreißt — dann versucht die App während einer laufenden Aufnahme automatisch alle
+      1,5&nbsp;s neu zu verbinden.</span>
+      <span data-lang="en">No WebSocket connection to the backend. Normal before the first
+      consultation (the connection is only opened on "Start consultation"). Also appears
+      when the server isn't running, the page was opened as a file (<code>file://</code>),
+      or the connection drops mid-session — during an active recording the app then
+      auto-reconnects every 1.5&nbsp;s.</span></td>
+      <td><span data-lang="de">Bleibt es nach dem Start auf „offline": prüfen, ob
+      <code>./run.sh</code> noch läuft (Terminal-Fenster), und die Seite über
+      <code>http://localhost:8000</code> öffnen, nicht als Datei.</span>
+      <span data-lang="en">If it stays "offline" after starting: check that
+      <code>./run.sh</code> is still running (terminal window), and open the page via
+      <code>http://localhost:8000</code>, not as a file.</span></td>
+    </tr>
+    <tr>
+      <td><code style="color:#46a758">ASR: live</code></td>
+      <td><span data-lang="de">Verbunden, und faster-whisper ist geladen — gesprochene
+      Sprache wird wirklich transkribiert. Der Normalzustand für den echten Einsatz.</span>
+      <span data-lang="en">Connected, and faster-whisper is loaded — speech is actually
+      transcribed. The normal state for real use.</span></td>
+      <td><span data-lang="de">Nichts — alles bereit.</span>
+      <span data-lang="en">Nothing — ready to go.</span></td>
+    </tr>
+    <tr>
+      <td><code style="color:#f0a832">ASR: stub</code></td>
+      <td><span data-lang="de">Verbunden, aber faster-whisper ist in der Python-Umgebung
+      des Servers nicht installiert. Die Pipeline läuft (Segmentierung, Markierungen,
+      Brief), liefert aber statt echtem Text nur Platzhalter wie
+      „[STUB-Transkript: 4,2s Audio empfangen …]". Nützlich zum Ausprobieren der
+      Oberfläche ohne Modelle.</span>
+      <span data-lang="en">Connected, but faster-whisper is not installed in the server's
+      Python environment. The pipeline runs (segmentation, flags, note) but returns
+      placeholders like "[STUB transcript: 4.2s audio received …]" instead of real text.
+      Useful for trying the UI without any models.</span></td>
+      <td><span data-lang="de"><code>pip install faster-whisper</code> in derselben
+      Umgebung, Server neu starten. Erster Lauf lädt die Modellgewichte
+      (~1–3&nbsp;GB).</span>
+      <span data-lang="en"><code>pip install faster-whisper</code> in the same environment,
+      restart the server. First run downloads the model weights (~1–3&nbsp;GB).</span></td>
+    </tr>
+  </table>
+  <p data-lang="de" class="muted">Der Wechsel passiert automatisch: Beim Verbinden meldet
+  der Server seinen Zustand („ready"), beim Verbindungsabbruch springt die Anzeige sofort
+  zurück auf „offline" — sie zeigt also immer den tatsächlichen Ist-Zustand, nicht den
+  letzten bekannten.</p>
+  <p data-lang="en" class="muted">The switch is automatic: on connect the server reports
+  its state ("ready"); on disconnect the badge immediately falls back to "offline" — so it
+  always shows the actual current state, never a stale one.</p>
+
+  <h3 data-lang="de">Mikrofon-Test (🎤)</h3>
+  <h3 data-lang="en">Microphone test (🎤)</h3>
+  <p data-lang="de">Der 🎤-Knopf neben 📷 misst 5 Sekunden lang den Eingangspegel und gibt
+  ein Urteil ab (OK / zu leise / kein Signal). <b>Sprechen Sie dabei selbst</b> — der Test
+  ist auf Sprache ausgelegt. Wichtig: Die App nutzt Echounterdrückung
+  (<code>echoCancellation</code>), d.&nbsp;h. Ton, den derselbe Rechner gerade abspielt
+  (z.&nbsp;B. ein YouTube-Video), wird absichtlich aus dem Mikrofonsignal herausgerechnet
+  und erscheint als „kein Signal". Zum Testen mit abgespieltem Audio: vom Handy abspielen
+  (fremdes Gerät wird nicht unterdrückt) oder die Datei direkt mit
+  <code>test_client.py</code> einspeisen — ganz ohne Mikrofon.</p>
+  <p data-lang="en">The 🎤 button next to 📷 measures the input level for 5 seconds and
+  gives a verdict (OK / too quiet / no signal). <b>Speak while testing</b> — it is tuned
+  for voice. Important: the app uses echo cancellation, meaning audio the same computer is
+  playing (e.g. a YouTube video) is deliberately subtracted from the mic signal and shows
+  up as "no signal". To test with played-back audio: play it from your phone (another
+  device is not cancelled), or feed the file directly via <code>test_client.py</code> —
+  no microphone involved.</p>
+
+  <h3 data-lang="de">Als App installieren (PWA)</h3>
+  <h3 data-lang="en">Install as an app (PWA)</h3>
+  <p data-lang="de">Im Browser-Menü „Zum Startbildschirm hinzufügen“ (Android/iOS) bzw.
+  „App installieren“ (Chrome/Edge am Desktop) wählen. Es wird nur die Oberfläche
+  zwischengespeichert — niemals Patiententext.</p>
+  <p data-lang="en">Choose "Add to Home Screen" (Android/iOS) or "Install app" (desktop
+  Chrome/Edge) from the browser menu. Only the UI shell is cached — never patient text.</p>
+</section>
+
+<!-- ====================== WORKFLOW ====================== -->
+<section>
+  <h2><span data-lang="de">3. Arbeitsablauf einer Konsultation</span><span data-lang="en">3. Consultation workflow</span></h2>
+
+  <div class="step"><div class="n">1</div><div>
+    <b data-lang="de">Sprache wählen &amp; Start drücken.</b>
+    <b data-lang="en">Pick the language &amp; press Start.</b>
+    <p data-lang="de">DE/EN-Schalter oben rechts. <b>▶ Konsultation starten</b> beginnt die
+    Aufnahme (Mikrofonfreigabe erteilen). Der rote Punkt blinkt während der Aufnahme.
+    <b>❚❚ Halten</b> pausiert (z.&nbsp;B. für ein vertrauliches Aside),
+    <b>■ Konsultation beenden</b> schließt die Sitzung ab. Die App hat zwei Reiter:
+    <b>Transkript</b> (während des Gesprächs) und <b>Arztbrief</b> (Ergebnis).</p>
+    <p data-lang="en">DE/EN toggle top right. <b>▶ Start consultation</b> begins recording
+    (grant mic permission). The red dot blinks while recording. <b>❚❚ Hold</b> pauses
+    (e.g. for a confidential aside), <b>■ End consultation</b> finishes the session. The app
+    has two tabs: <b>Transcript</b> (during the visit) and <b>Note</b> (the result).</p>
+  </div></div>
+
+  <div class="step"><div class="n">2</div><div>
+    <b data-lang="de">Live-Transkript beobachten.</b>
+    <b data-lang="en">Watch the live transcript.</b>
+    <p data-lang="de">Der Text erscheint pro Äußerung (~0,4&nbsp;s nach einer Sprechpause, oder
+    spätestens nach 8&nbsp;s durchgehender Rede — Whisper arbeitet abschnittsweise, nicht
+    wortweise). Jeder Block ist direkt editierbar: einfach hineintippen.</p>
+    <p data-lang="en">Text appears per utterance (~0.4&nbsp;s after a pause, or after 8&nbsp;s
+    of continuous speech at the latest — Whisper works in chunks, not word-by-word). Every
+    block is directly editable: just tap and type.</p>
+  </div></div>
+
+  <div class="step"><div class="n">3</div><div>
+    <b data-lang="de">Markierte Blöcke prüfen (Review-Gate).</b>
+    <b data-lang="en">Review flagged blocks (review gate).</b>
+    <p data-lang="de">Farbige Blöcke verlangen Ihre Aufmerksamkeit (siehe Abschnitt 4).
+    Text korrigieren (z.&nbsp;B. „Hypotonie“ → „Hypertonie“) und dann ausdrücklich
+    <b>„Als geprüft markieren“</b> antippen. <u>Nur Editieren genügt nicht</u> — die
+    Bestätigung ist bewusst ein eigener Schritt.</p>
+    <p data-lang="en">Coloured blocks demand your attention (see section 4). Correct the text
+    (e.g. "Hypotonie" → "Hypertonie") and then explicitly tap <b>"Mark reviewed"</b>.
+    <u>Editing alone is not enough</u> — confirmation is deliberately a separate step.</p>
+  </div></div>
+
+  <div class="step"><div class="n">4</div><div>
+    <b data-lang="de">Optional: klinisches Foto (📷).</b>
+    <b data-lang="en">Optional: clinical photo (📷).</b>
+    <p data-lang="de">📷 öffnet die Kamera (Rückkamera am Telefon) oder den Dateiwähler. Das
+    lokale MedGemma-Modell beschreibt nur die sichtbare Morphologie — vorsichtig formuliert,
+    ohne Diagnose. Die Beschreibung erscheint als <b>Kandidatenkarte</b>: editierbar, und erst
+    nach <b>„In OBJEKTIV übernehmen“</b> wird sie Teil des Arztbriefs. „Verwerfen“ löscht sie.</p>
+    <p data-lang="en">📷 opens the camera (rear camera on phone) or a file picker. The local
+    MedGemma model describes visible morphology only — hedged wording, no diagnosis. The
+    description appears as a <b>candidate card</b>: editable, and only after
+    <b>"Add to OBJEKTIV"</b> does it become part of the note. "Discard" deletes it.</p>
+  </div></div>
+
+  <div class="step"><div class="n">5</div><div>
+    <b data-lang="de">Konsultation beenden → Arztbrief.</b>
+    <b data-lang="en">End consultation → note.</b>
+    <p data-lang="de"><b>Ohne Markierungen wird der Brief automatisch erzeugt</b> und der
+    Arztbrief-Reiter öffnet sich. Gibt es Markierungen, bleibt der Knopf gesperrt
+    („N markierte Begriffe prüfen…“), bis jeder Block bestätigt ist — dann
+    <b>„Arztbrief erstellen“</b> drücken. Struktur nach Sprachwahl: DE → ARZTBRIEF
+    (PATIENTENINFO / SUBJEKTIV / OBJEKTIV / BEURTEILUNG / PLAN), EN → SOAP-Schema
+    (Chief Complaint / History of Present Illness / Past Medical History / Objective /
+    Assessment / Plan). Immer aus dem <i>korrigierten</i> Text, nie aus der
+    Roh-Transkription.</p>
+    <p data-lang="en"><b>With zero flags the note generates automatically</b> and the Note
+    tab opens. If there are flags, the button stays locked ("Resolve N flagged terms…")
+    until every block is confirmed — then press <b>"Generate note"</b>. Structure follows
+    the language toggle: DE → ARZTBRIEF (PATIENTENINFO / SUBJEKTIV / OBJEKTIV / BEURTEILUNG /
+    PLAN), EN → SOAP schema (Chief Complaint / History of Present Illness / Past Medical
+    History / Objective / Assessment / Plan). Always from the <i>corrected</i> text, never
+    the raw ASR output.</p>
+  </div></div>
+
+  <div class="step"><div class="n">6</div><div>
+    <b data-lang="de">Prüfen, kopieren, exportieren.</b>
+    <b data-lang="en">Review, copy, export.</b>
+    <p data-lang="de">Die Grounding-Prüfung (Abschnitt 5) läuft automatisch und listet alles,
+    was sie entfernt oder markiert hat. Brief lesen, dann <b>Kopieren</b> oder
+    <b>Herunterladen (.txt)</b> und in <i>Ihre</i> Patientenakte einfügen. Auralis speichert
+    nichts — Seite neu laden = alles weg.</p>
+    <p data-lang="en">The grounding check (section 5) runs automatically and lists everything
+    it removed or flagged. Read the note, then <b>Copy</b> or <b>Download (.txt)</b> and paste
+    it into <i>your</i> patient record. Auralis stores nothing — reloading the page erases
+    everything.</p>
+  </div></div>
+</section>
+
+<!-- ====================== FLAGS ====================== -->
+<section>
+  <h2><span data-lang="de">4. Die Sicherheitsmarkierungen verstehen</span><span data-lang="en">4. Understanding the safety flags</span></h2>
+  <table>
+    <tr>
+      <th data-lang="de">Farbe</th><th data-lang="de">Bedeutung</th><th data-lang="de">Ihre Aufgabe</th>
+      <th data-lang="en">Colour</th><th data-lang="en">Meaning</th><th data-lang="en">Your job</th>
+    </tr>
+    <tr>
+      <td class="flag-red"><span data-lang="de">Rot (kritisch)</span><span data-lang="en">Red (critical)</span></td>
+      <td><span data-lang="de">Phonetisch verwechselbares Paar erkannt: Hypo-/Hypertonie,
+      Dysphagie/Dysphasie, intra-/interkraniell u.&nbsp;a. Die Spracherkennung könnte das
+      Gegenstück gehört haben.</span>
+      <span data-lang="en">Phonetically confusable pair detected: hypo-/hypertension,
+      dysphagia/dysphasia, intra-/intercranial etc. The ASR may have heard the sibling
+      term.</span></td>
+      <td><span data-lang="de">Begriff gegen das Gehörte prüfen, ggf. korrigieren, dann
+      „Als geprüft markieren“.</span>
+      <span data-lang="en">Check the term against what was said, correct if needed, then
+      "Mark reviewed".</span></td>
+    </tr>
+    <tr>
+      <td class="flag-amber"><span data-lang="de">Gelb (prüfen)</span><span data-lang="en">Amber (check)</span></td>
+      <td><span data-lang="de">Verneinungs-/Aussagewort („kein“, „nicht“, „schließe … aus“,
+      „denies“) oder niedrige Wort-Konfidenz der Spracherkennung. Absichtlich empfindlich:
+      lieber eine sichtbare Markierung als eine stille Polaritätsverwechslung.</span>
+      <span data-lang="en">Negation/assertion cue ("kein", "nicht", "rule out", "denies") or
+      low ASR word confidence. Intentionally sensitive: better a visible flag than a silent
+      polarity error.</span></td>
+      <td><span data-lang="de">Polarität bestätigen (ist es wirklich verneint/bejaht?), dann
+      „Als geprüft markieren“.</span>
+      <span data-lang="en">Confirm the polarity (is it really negated/asserted?), then
+      "Mark reviewed".</span></td>
+    </tr>
+    <tr>
+      <td class="flag-green"><span data-lang="de">Grün / neutral</span><span data-lang="en">Green / neutral</span></td>
+      <td><span data-lang="de">Geprüfter bzw. unmarkierter Block.</span>
+      <span data-lang="en">Reviewed or unflagged block.</span></td>
+      <td><span data-lang="de">Keine Pflichtaktion — aber siehe Warnung unten.</span>
+      <span data-lang="en">No mandatory action — but see the warning below.</span></td>
+    </tr>
+  </table>
+  <div class="box warn">
+    <span data-lang="de"><b>Ein sauberer Block ist nicht bewiesen korrekt.</b> Der Flagger ist
+    ein schmales Netz (kritische Paare, Verneinung, Konfidenz). Eine falsch gehörte Dosis oder
+    Zahl fängt er nicht. Ihre Durchsicht des fertigen Briefs bleibt die letzte Instanz.</span>
+    <span data-lang="en"><b>A clean block is not proven correct.</b> The flagger is a narrow
+    net (critical pairs, negation, confidence). It will not catch a misheard dose or number.
+    Your review of the final note remains the backstop.</span>
+  </div>
+</section>
+
+<!-- ====================== GROUNDING ====================== -->
+<section>
+  <h2><span data-lang="de">5. Die Grounding-Prüfung des Arztbriefs</span><span data-lang="en">5. The note's grounding check</span></h2>
+  <p data-lang="de">Nach der Generierung prüft Auralis jede Zeile in OBJEKTIV und BEURTEILUNG
+  gegen das korrigierte Transkript:</p>
+  <p data-lang="en">After generation, Auralis checks every line in OBJEKTIV and BEURTEILUNG
+  against the corrected transcript:</p>
+  <table>
+    <tr><th data-lang="de">Befund im Brief</th><th data-lang="de">Ergebnis</th>
+        <th data-lang="en">Finding in the note</th><th data-lang="en">Result</th></tr>
+    <tr><td><span data-lang="de">OBJEKTIV-Befund ohne Beleg im Transkript</span>
+            <span data-lang="en">OBJEKTIV finding with no transcript anchor</span></td>
+        <td><code>Nicht dokumentiert</code> <span data-lang="de">(Original wird entfernt und benannt)</span>
+            <span data-lang="en">(original removed and named)</span></td></tr>
+    <tr><td><span data-lang="de">Diagnose ohne Beleg</span>
+            <span data-lang="en">Diagnosis with no anchor</span></td>
+        <td><code>— UNBELEGT — ärztlich prüfen</code></td></tr>
+    <tr><td><span data-lang="de">Belegsatz enthält Verneinung („… schließe ich aus“)</span>
+            <span data-lang="en">Anchoring sentence is negated ("… I rule out")</span></td>
+        <td><code>Ausschluss von: …</code> <span data-lang="de">— Polarität folgt dem Transkript</span>
+            <span data-lang="en">— polarity follows the transcript</span></td></tr>
+  </table>
+  <p data-lang="de">Alle Eingriffe werden über dem Brief im gelben Kasten
+  „Grounding-Prüfung“ aufgelistet — nichts verschwindet stillschweigend.</p>
+  <p data-lang="en">Every intervention is listed in the amber "grounding check" box above the
+  note — nothing disappears silently.</p>
+</section>
+
+<!-- ====================== PRIVACY ====================== -->
+<section>
+  <h2><span data-lang="de">6. Datenschutz: Was wird gespeichert?</span><span data-lang="en">6. Privacy: what is stored?</span></h2>
+  <p data-lang="de"><b>Nichts.</b> Keine Datenbank, kein Schreiben auf die Festplatte, kein
+  Protokollieren von Patiententext. Das Transkript lebt im Browser; der Brief wird erzeugt,
+  zurückgegeben und vergessen. Der Download ist ein clientseitiger Blob und berührt den
+  Server nicht. Patientenfotos (DSGVO Art.&nbsp;9!) gehen ausschließlich an das lokale Modell
+  und werden nur im Arbeitsspeicher gehalten.</p>
+  <p data-lang="en"><b>Nothing.</b> No database, no disk writes, no logging of patient text.
+  The transcript lives in the browser; the note is generated, returned, and forgotten. The
+  download is a client-side blob and never touches the server. Patient photos (GDPR
+  Art.&nbsp;9!) go only to the local model and are held in memory only.</p>
+  <div class="box warn">
+    <span data-lang="de"><b>Selbst verifizieren — Ihr Hosting kann trotzdem lecken:</b>
+    uvicorn-/Reverse-Proxy-Logs können Request-Bodies erfassen (Body-Logging abschalten);
+    Cloud-Provider-Logging prüfen; ein Cloud-LLM als Brief-Generator würde das Transkript
+    vom Gerät senden — <code>LLM_ENDPOINT</code> deshalb auf lokales Ollama zeigen lassen.</span>
+    <span data-lang="en"><b>Verify yourself — your hosting can still leak:</b> uvicorn /
+    reverse-proxy logs may capture request bodies (disable body logging); check cloud-provider
+    logging; a cloud LLM as note generator would send the transcript off the machine — so keep
+    <code>LLM_ENDPOINT</code> pointed at local Ollama.</span>
+  </div>
+</section>
+
+<!-- ====================== TROUBLESHOOTING ====================== -->
+<section>
+  <h2><span data-lang="de">7. Fehlerbehebung</span><span data-lang="en">7. Troubleshooting</span></h2>
+  <table>
+    <tr><th data-lang="de">Symptom</th><th data-lang="de">Ursache / Lösung</th>
+        <th data-lang="en">Symptom</th><th data-lang="en">Cause / fix</th></tr>
+    <tr><td><span data-lang="de">Abzeichen zeigt „ASR: stub“, Transkript zeigt [STUB-…]</span>
+            <span data-lang="en">Badge shows "ASR: stub", transcript shows [STUB-…]</span></td>
+        <td><code>pip install faster-whisper</code><span data-lang="de">, Server neu starten.
+            Erster Lauf lädt das Modell (~1–3&nbsp;GB) von Hugging Face.</span>
+            <span data-lang="en">, restart the server. First run downloads the model
+            (~1–3&nbsp;GB) from Hugging Face.</span></td></tr>
+    <tr><td><span data-lang="de">Bildkarte zeigt „[STUB] … Ollama nicht erreichbar“</span>
+            <span data-lang="en">Image card shows "[STUB] … Ollama unreachable"</span></td>
+        <td><span data-lang="de">Ollama starten und <code>ollama pull medgemma</code> ausführen.</span>
+            <span data-lang="en">Start Ollama and run <code>ollama pull medgemma</code>.</span></td></tr>
+    <tr><td><span data-lang="de">Brief trägt „[STUB-Generator…]“-Kopfzeile</span>
+            <span data-lang="en">Note carries a "[STUB generator…]" header</span></td>
+        <td><span data-lang="de">Kein LLM erreichbar — <code>ollama pull llama3.2:3b</code>; der
+            Stub sortiert nur Transkriptsätze in Abschnitte.</span>
+            <span data-lang="en">No LLM reachable — <code>ollama pull llama3.2:3b</code>; the stub
+            only sorts transcript sentences into sections.</span></td></tr>
+    <tr><td><span data-lang="de">Kein Mikrofon auf dem Telefon</span>
+            <span data-lang="en">No microphone on the phone</span></td>
+        <td><span data-lang="de">HTTPS erforderlich (Abschnitt 2) — TLS-Proxy oder Tunnel nutzen.</span>
+            <span data-lang="en">HTTPS required (section 2) — use a TLS proxy or tunnel.</span></td></tr>
+    <tr><td><span data-lang="de">🎤-Test: „Kein Mikrofon gefunden" (NotFoundError)</span>
+            <span data-lang="en">🎤 test: "No microphone found" (NotFoundError)</span></td>
+        <td><span data-lang="de">1) Seite über <code>http://localhost:8000</code> öffnen,
+            nicht als Datei (<code>file://</code>) — Browser blockieren das Mikrofon in
+            unsicherem Kontext. 2) macOS: Systemeinstellungen → Datenschutz &amp; Sicherheit
+            → Mikrofon → Browser aktivieren.</span>
+            <span data-lang="en">1) Open via <code>http://localhost:8000</code>, not as a
+            file (<code>file://</code>) — browsers block the mic in insecure contexts.
+            2) macOS: System Settings → Privacy &amp; Security → Microphone → enable your
+            browser.</span></td></tr>
+    <tr><td><span data-lang="de">🎤-Test: „Kein Signal", obwohl Audio (z.&nbsp;B. YouTube) läuft</span>
+            <span data-lang="en">🎤 test: "No signal" although audio (e.g. YouTube) is playing</span></td>
+        <td><span data-lang="de">Beabsichtigt: Echounterdrückung filtert Ton heraus, den
+            derselbe Rechner abspielt. Selbst sprechen, vom Handy abspielen, oder Dateien
+            direkt per <code>test_client.py</code> einspeisen. Bewegt sich auch bei Sprache
+            nichts: Systemeinstellungen → Ton → Eingang (richtiges Gerät? Pegel?).</span>
+            <span data-lang="en">By design: echo cancellation filters out audio the same
+            computer is playing. Speak yourself, play from your phone, or feed files
+            directly via <code>test_client.py</code>. If speech also shows nothing:
+            System Settings → Sound → Input (correct device? level?).</span></td></tr>
+    <tr><td><span data-lang="de">Text erscheint verzögert</span>
+            <span data-lang="en">Text appears delayed</span></td>
+        <td><span data-lang="de">Normal: Segmentierung pro Äußerung (~0,4&nbsp;s nach
+            Sprechpause, oder spätestens nach 8&nbsp;s durchgehender Rede). Tunbar über
+            <code>SILENCE_MS_TO_CUT</code> / <code>MAX_UTTER_MS</code>. Größeres Modell/CPU
+            verlängert die Transkriptionszeit selbst — kleineres Modell via
+            <code>WHISPER_MODEL=medium</code> oder GPU via <code>WHISPER_DEVICE=cuda</code>.</span>
+            <span data-lang="en">Normal: per-utterance segmentation (~0.4&nbsp;s after a
+            pause, or after 8&nbsp;s of continuous speech at the latest). Tunable via
+            <code>SILENCE_MS_TO_CUT</code> / <code>MAX_UTTER_MS</code>. A larger model/CPU
+            increases transcription time itself — use a smaller model via
+            <code>WHISPER_MODEL=medium</code> or GPU via <code>WHISPER_DEVICE=cuda</code>.</span></td></tr>
+    <tr><td><span data-lang="de">„Arztbrief erstellen“ bleibt gesperrt</span>
+            <span data-lang="en">"Generate note" stays locked</span></td>
+        <td><span data-lang="de">Erst <b>Stopp</b> drücken, dann jeden farbigen Block mit
+            „Als geprüft markieren“ bestätigen — Editieren allein genügt nicht (Absicht).</span>
+            <span data-lang="en">Press <b>Stop</b> first, then confirm every coloured block via
+            "Mark reviewed" — editing alone is not enough (by design).</span></td></tr>
+  </table>
+</section>
+
+<!-- ====================== MODEL UPDATES ====================== -->
+<section>
+  <h2><span data-lang="de">8. Modell-Updates nach der Auslieferung</span><span data-lang="en">8. Model updates after shipping</span></h2>
+  <p data-lang="de"><b>Die App aktualisiert ihre Modelle niemals selbstständig — das ist
+  Absicht.</b> Ollama ändert ein Modell nur durch ein ausdrückliches
+  <code>ollama pull</code>; faster-whisper lädt die Gewichte einmal und nutzt danach nur
+  den lokalen Cache. Warum das wichtig ist: Ein Dokumentationswerkzeug, dessen Modell sich
+  über Nacht unbemerkt ändern kann, ist ein Validierungsproblem — dasselbe Gespräch ergäbe
+  am Dienstag einen anderen Arztbrief als am Montag, ohne dass jemand sagen könnte warum.
+  Updates sind deshalb ein bewusster Bediener-Vorgang, kein Automatismus.</p>
+  <p data-lang="en"><b>The app never updates its models on its own — by design.</b> Ollama
+  only changes a model through an explicit <code>ollama pull</code>; faster-whisper
+  downloads weights once and serves from the local cache afterwards. Why this matters: a
+  documentation tool whose model can silently change overnight is a validation problem —
+  the same conversation would produce a different note on Tuesday than on Monday, with
+  nobody able to say why. Updates are therefore a deliberate operator procedure, not an
+  automatism.</p>
+
+  <h3 data-lang="de">Regel 1 — Festnageln, was läuft (Version Pinning)</h3>
+  <h3 data-lang="en">Rule 1 — Pin what's running (version pinning)</h3>
+  <p data-lang="de">Ollama-Tags sind veränderlich — auch ein präziser Tag wie
+  <code>llama3.2:3b</code> kann vom Anbieter neu belegt werden. Die einzige
+  unveränderliche Kennung ist der <b>sha256-Digest</b>. Prüfen, was tatsächlich läuft:</p>
+  <p data-lang="en">Ollama tags are mutable — even a precise tag like
+  <code>llama3.2:3b</code> can be re-pointed by the publisher. The only
+  immutable identifier is the <b>sha256 digest</b>. To check what is actually serving:</p>
+  <pre>curl http://localhost:8000/api/health</pre>
+  <p data-lang="de">Diese Statusabfrage zeigt das ASR-Modell (Name, Gerät, Pin-Status) und
+  jedes installierte Ollama-Modell mit Digest und Größe. Den Digest nach jedem Update
+  notieren — er ist Ihr Audit-Nachweis, welches Modell welchen Brief erzeugt hat.
+  Zusätzlich für Whisper: nach dem ersten Download
+  <code>WHISPER_LOCAL_ONLY=1</code> setzen — danach kann das ASR-Modell ohne bewussten
+  Eingriff physisch nicht mehr wechseln.</p>
+  <p data-lang="en">This health check shows the ASR model (name, device, pin status) and
+  every installed Ollama model with digest and size. Record the digest after every update —
+  it is your audit trail of which model produced which note. Additionally for Whisper: set
+  <code>WHISPER_LOCAL_ONLY=1</code> after the first download — the ASR model then physically
+  cannot change without deliberate action.</p>
+
+  <h3 data-lang="de">Regel 2 — Bewusst aktualisieren, nie im Hintergrund</h3>
+  <h3 data-lang="en">Rule 2 — Update deliberately, never in the background</h3>
+  <p data-lang="de">Kein nächtlicher Auto-Download. Der empfohlene Ablauf:</p>
+  <p data-lang="en">No scheduled night-pulls. The recommended procedure:</p>
+  <table>
+    <tr><th data-lang="de">Schritt</th><th data-lang="de">Was</th>
+        <th data-lang="en">Step</th><th data-lang="en">What</th></tr>
+    <tr><td>1</td><td><span data-lang="de">Neues Modell auf einem <b>Testrechner</b> ziehen
+        (<code>ollama pull &lt;tag&gt;</code>), nie zuerst auf dem Praxisgerät.</span>
+        <span data-lang="en">Pull the new model on a <b>test machine</b>
+        (<code>ollama pull &lt;tag&gt;</code>), never on the clinic machine first.</span></td></tr>
+    <tr><td>2</td><td><span data-lang="de">Eval-Suite laufen lassen: <code>python flagger.py</code>,
+        <code>python note.py</code>, dann <code>python test_batch.py &lt;bekanntes Audio&gt;
+        --lang de</code> und den Bericht mit dem letzten vergleichen — gleiche Eingabe,
+        gleichwertige Ausgabe?</span>
+        <span data-lang="en">Run the eval suite: <code>python flagger.py</code>,
+        <code>python note.py</code>, then <code>python test_batch.py &lt;known audio&gt;
+        --lang de</code> and diff the report against the previous one — same input,
+        equivalent output?</span></td></tr>
+    <tr><td>3</td><td><span data-lang="de">Erst dann auf dem Praxisgerät ziehen — <b>außerhalb
+        der Sprechzeiten</b>: ein 5-GB-Download drosselt das Praxis-WLAN und damit laufende
+        Aufnahmen.</span>
+        <span data-lang="en">Only then pull on the clinic machine — <b>outside consultation
+        hours</b>: a 5 GB download throttles the clinic Wi-Fi and any active capture.</span></td></tr>
+    <tr><td>4</td><td><span data-lang="de">Neuen Digest aus <code>/api/health</code>
+        dokumentieren.</span>
+        <span data-lang="en">Record the new digest from <code>/api/health</code>.</span></td></tr>
+  </table>
+
+  <h3 data-lang="de">Regel 3 — Rückfallpfade</h3>
+  <h3 data-lang="en">Rule 3 — Fallbacks</h3>
+  <p data-lang="de">Das alte Modell installiert lassen, bis das neue eine Woche realen
+  Einsatz überstanden hat — <code>ollama pull</code> des alten Digests stellt exakt das
+  vorherige Verhalten wieder her. Fällt ein Modell komplett aus (Ollama gestoppt, Gewichte
+  fehlen), bleibt die App bedienbar: Die betroffene Stufe liefert deutlich markierte
+  <code>[STUB]</code>-Platzhalter statt abzustürzen. Wichtig zur Einordnung: Ein Stub
+  mitten in der Sprechstunde ist ein <b>Ausfallsignal, auf das man reagieren muss</b> —
+  kein Zustand, der stillschweigend akzeptiert wird. Die Statusanzeige (Abschnitt 2) macht
+  ihn deshalb sichtbar.</p>
+  <p data-lang="en">Keep the old model installed until the new one has survived a week of
+  real use — <code>ollama pull</code> of the old digest restores the exact prior behaviour.
+  If a model fails entirely (Ollama stopped, weights missing), the app stays usable: the
+  affected stage returns clearly marked <code>[STUB]</code> placeholders instead of
+  crashing. Important framing: a stub mid-consultation is an <b>outage signal to act on</b>,
+  not a state to silently accept. That is why the status badge (section 2) makes it
+  visible.</p>
+</section>
+
+<!-- ====================== TESTING ====================== -->
+<section>
+  <h2><span data-lang="de">9. Wie wurde getestet — und wo steht der Bericht?</span><span data-lang="en">9. How was this tested — and where is the report?</span></h2>
+  <p data-lang="de">Der vollständige Testbericht liegt im Projektordner:
+  <code>TestReport.html</code> (im Browser öffnen). Er enthält getrennte Abschnitte für
+  Deutsch und Englisch, alle gefundenen Fehler mit Schweregrad und Status sowie die offenen
+  Punkte.</p>
+  <p data-lang="en">The full test report lives in the project folder:
+  <code>TestReport.html</code> (open in a browser). It has separate German and English
+  sections, every finding with severity and status, and the open items.</p>
+  <table>
+    <tr><th data-lang="de">Testebene</th><th data-lang="de">Was &amp; womit</th>
+        <th data-lang="en">Test layer</th><th data-lang="en">What &amp; with what</th></tr>
+    <tr><td><span data-lang="de">Unit-Tests (modellfrei)</span><span data-lang="en">Unit tests (model-free)</span></td>
+        <td><span data-lang="de"><code>python flagger.py</code> (11 Tests: kritische Paare,
+        Verneinung DE/EN, Konfidenz) und <code>python note.py</code> (9 Grounding-Tests,
+        ARZTBRIEF- und SOAP-Schema). Laufen in Sekunden, jederzeit wiederholbar.</span>
+        <span data-lang="en"><code>python flagger.py</code> (11 tests: critical pairs,
+        negation DE/EN, confidence) and <code>python note.py</code> (9 grounding tests,
+        ARZTBRIEF and SOAP schema). Run in seconds, repeatable anytime.</span></td></tr>
+    <tr><td><span data-lang="de">Transkript-Korpus</span><span data-lang="en">Transcript corpus</span></td>
+        <td><span data-lang="de">6.661 echte Patientensätze (Kaggle) durch den Flagger —
+        fand einen echten Fehlalarm („intervals" als kritisch), behoben per Allowlist.</span>
+        <span data-lang="en">6,661 real patient phrases (Kaggle) through the flagger —
+        found one real false alarm ("intervals" as critical), fixed via allowlist.</span></td></tr>
+    <tr><td><span data-lang="de">Echte Gespräche (Audio)</span><span data-lang="en">Real conversations (audio)</span></td>
+        <td><span data-lang="de">13 Arzt-Patient-Gespräche (9 DE Fachsprachprüfung-Dialoge,
+        4 EN Konsultationen, 192 Min.) per <code>test_client.py</code>/<code>test_batch.py</code>
+        als Live-Mikrofonstrom in die Pipeline gespeist. Fand einen schweren
+        Segmentierungsfehler (ERR-001), behoben und gegenverifiziert. Hinweis: Im Testlauf
+        wird das Audio schneller als Echtzeit eingespeist und die Spracherkennung lief als
+        Stub — Logik und Stabilität sind damit geprüft, die Transkriptionsqualität braucht
+        den lokalen Lauf mit echtem Whisper (Befehle in TestReport.html, §5).</span>
+        <span data-lang="en">13 doctor-patient conversations (9 DE Fachsprachprüfung
+        dialogues, 4 EN consultations, 192 min) fed into the pipeline as a live mic stream
+        via <code>test_client.py</code>/<code>test_batch.py</code>. Found one major
+        segmentation bug (ERR-001), fixed and re-verified. Note: test runs stream audio
+        faster than real time and ASR ran as a stub — this validates logic and stability;
+        transcription quality needs the local run with real Whisper (commands in
+        TestReport.html, §5).</span></td></tr>
+    <tr><td><span data-lang="de">Selbst nachtesten</span><span data-lang="en">Retest yourself</span></td>
+        <td><span data-lang="de"><code>./make_test_audio.sh</code> erzeugt synthetische
+        DE/EN-Clips (inkl. kritischer Paare); <code>python test_batch.py ../TestDataSet/DE
+        --lang de</code> erstellt einen Markdown-Bericht mit echten Transkripten und allen
+        Flags.</span>
+        <span data-lang="en"><code>./make_test_audio.sh</code> generates synthetic DE/EN
+        clips (incl. critical pairs); <code>python test_batch.py ../TestDataSet/DE --lang
+        de</code> produces a markdown report with real transcripts and all flags.</span></td></tr>
+  </table>
+</section>
+
+<footer>
+  Auralis AI — local-first clinical scribe · <span data-lang="de">Keine Speicherung von
+  Patientendaten · Kein Medizinprodukt</span><span data-lang="en">No patient-data storage ·
+  Not a medical device</span>
+</footer>
+</main>
+<script>
+function setLang(l){
+  document.documentElement.setAttribute("data-show", l);
+  document.documentElement.lang = l;
+  document.getElementById("bDe").classList.toggle("on", l === "de");
+  document.getElementById("bEn").classList.toggle("on", l === "en");
+}
+setLang((navigator.language || "de").toLowerCase().startsWith("de") ? "de" : "en");
+</script>
+</body>
+</html>

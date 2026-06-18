@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf5ef">
+<title>Auralis AI — Live Clinical Scribe</title>
+<link rel="manifest" href="/static/manifest.json">
+<link rel="icon" href="/static/icon-192.png">
+<style>
+  :root{
+    --bg:#faf5ef; --card:#ffffff; --text:#1c232b; --muted:#8fa3ad;
+    --line:rgba(28,35,43,.08); --line2:rgba(28,35,43,.14);
+    --primary:#5b7582; --primary-soft:#6f8995; --link:#8fa3ad;
+    --amber:#b88a5e; --amber-wash:#f6ede1;
+    --red:#bf6f63; --red-wash:#f7e9e4;
+    --green:#7e9b7a; --green-wash:#e9f1e7;
+    --grad:var(--primary);
+    --radius:16px;
+    --shadow:0 6px 20px -10px rgba(28,35,43,.10);
+    --blur:blur(14px) saturate(140%);
+  }
+  *{box-sizing:border-box} html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);overflow-x:hidden;
+       font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+       padding-bottom:104px; min-height:100vh}
+
+  /* ---------- pastel aurora ---------- */
+  .aurora{position:fixed; inset:0; z-index:-2; overflow:hidden; pointer-events:none}
+  .aurora i{position:absolute; border-radius:50%; filter:blur(90px); opacity:.4;
+            will-change:transform}
+  .aurora i:nth-child(1){width:55vmax;height:55vmax; left:-18vmax; top:-24vmax;
+       background:radial-gradient(circle,#eee3d6 0%,transparent 65%);
+       animation:drift1 48s ease-in-out infinite alternate}
+  .aurora i:nth-child(2){width:48vmax;height:48vmax; right:-16vmax; top:4vmax;
+       background:radial-gradient(circle,#e6ecef 0%,transparent 65%);
+       animation:drift2 56s ease-in-out infinite alternate}
+  .aurora i:nth-child(3){width:44vmax;height:44vmax; left:20vw; bottom:-26vmax;
+       background:radial-gradient(circle,#eef2ee 0%,transparent 65%);
+       animation:drift3 62s ease-in-out infinite alternate}
+  @keyframes drift1{to{transform:translate(6vmax,4vmax) scale(1.08)}}
+  @keyframes drift2{to{transform:translate(-5vmax,5vmax) scale(1.05)}}
+  @keyframes drift3{to{transform:translate(-4vmax,-5vmax) scale(1.08)}}
+
+  /* ---------- header ---------- */
+  header{display:flex; align-items:center; gap:10px; padding:14px 18px;
+         position:sticky; top:0; z-index:10;
+         background:rgba(250,245,239,.78); backdrop-filter:var(--blur);
+         -webkit-backdrop-filter:var(--blur);
+         border-bottom:1px solid var(--line)}
+  header h1{font-size:19px; margin:0; flex:1; letter-spacing:.01em; font-weight:700}
+  header h1 b{color:var(--primary)}
+  #recDot{width:11px;height:11px;border-radius:50%;background:var(--red);
+          visibility:hidden; position:relative}
+  #recDot.on{visibility:visible}
+  #recDot.on::after{content:""; position:absolute; inset:-6px; border-radius:50%;
+          border:2px solid var(--red); animation:ring 1.4s ease-out infinite}
+  @keyframes ring{from{transform:scale(.4);opacity:.9}to{transform:scale(1.5);opacity:0}}
+  .badge{font-size:11px;padding:4px 11px;border-radius:99px;
+         background:#f1ede6; color:var(--muted); font-weight:600;
+         border:1px solid var(--line); transition:color .3s}
+  .badge.live{color:var(--green); background:var(--green-wash); border-color:rgba(126,155,122,.3)}
+  .badge.stub{color:var(--amber); background:var(--amber-wash); border-color:rgba(184,138,94,.3)}
+  .langwrap{display:flex; position:relative; border:1px solid var(--line2);
+            border-radius:11px; overflow:hidden; background:#f1ede6}
+  .langwrap button{background:none;border:0;color:var(--muted);position:relative;z-index:1;
+                   padding:6px 14px;font-weight:700;cursor:pointer;font-size:13px;
+                   transition:color .25s}
+  .langwrap button.on{color:#fff}
+  .langwrap::before{content:""; position:absolute; top:0; bottom:0; width:50%;
+                    background:var(--primary);
+                    transition:transform .3s cubic-bezier(.6,0,.2,1.4)}
+  .langwrap.en::before{transform:translateX(100%)}
+
+  main{max-width:780px;margin:0 auto;padding:16px}
+
+  /* ---------- controls ---------- */
+  .controls{display:flex; gap:10px; perspective:800px}
+  .controls button{flex:1; padding:15px 4px; font-size:14px; font-weight:750;
+                   border:1px solid var(--line2); border-radius:var(--radius);
+                   cursor:pointer; color:var(--text); position:relative; overflow:hidden;
+                   background:var(--card); box-shadow:var(--shadow);
+                   transition:transform .18s cubic-bezier(.3,1.4,.5,1), box-shadow .25s,
+                              filter .2s, opacity .2s}
+  .controls button:not(:disabled):hover{transform:translateY(-2px);
+                   box-shadow:0 10px 26px -12px rgba(28,35,43,.18)}
+  .controls button:not(:disabled):active{transform:translateY(1px) scale(.98)}
+  .controls button:disabled{opacity:.4;cursor:default}
+  #btnStart{background:var(--primary); color:#fff; border:0;
+            box-shadow:0 10px 26px -12px rgba(91,117,130,.45)}
+  #btnHold{color:var(--amber); border-color:rgba(184,138,94,.35)}
+  #btnStop{color:var(--red); border-color:rgba(191,111,99,.35)}
+  #btnPhoto,#btnMicTest{flex:0 0 60px; font-size:18px}
+
+  /* ---------- visualizer ---------- */
+  #vizWrap{margin:14px 0; border-radius:var(--radius); overflow:hidden;
+           background:var(--card); border:1px solid var(--line);
+           box-shadow:var(--shadow)}
+  #viz{display:block; width:100%; height:74px}
+
+  /* ---------- mic panel ---------- */
+  #micPanel{display:none; background:var(--card); border:1px solid var(--line);
+            box-shadow:var(--shadow);
+            border-radius:var(--radius); padding:14px 16px; margin-bottom:14px;
+            animation:rise .4s cubic-bezier(.2,.9,.3,1.2)}
+  #micBarWrap{background:#f1ede6; border-radius:99px; height:14px;
+              overflow:hidden; margin:10px 0}
+  #micBar{height:100%; width:0%; border-radius:99px; background:var(--primary);
+          transition:width .08s linear}
+  #micBar.low{background:var(--amber)}
+  #micVerdict{font-size:13.5px; color:var(--muted)}
+  #micProcRow{display:flex; align-items:center; gap:8px; margin-top:10px;
+              font-size:13px; color:var(--muted)}
+  #micProcRow input{width:16px; height:16px; accent-color:var(--primary)}
+
+  /* ---------- tabs ---------- */
+  .tabbar{display:flex; gap:4px; margin:6px 0 16px; padding:5px;
+          background:var(--card); border:1px solid var(--line);
+          border-radius:var(--radius); position:relative; box-shadow:var(--shadow)}
+  .tabbar button{flex:1; background:none; border:0; color:var(--muted); z-index:1;
+                 padding:11px 8px; font-size:14.5px; font-weight:700; cursor:pointer;
+                 border-radius:13px; transition:color .25s; position:relative}
+  .tabbar button.on{color:#fff}
+  .tabslider{position:absolute; top:5px; bottom:5px; left:5px;
+             border-radius:13px; z-index:0;
+             background:var(--primary);
+             box-shadow:0 6px 18px -8px rgba(91,117,130,.4);
+             transition:transform .35s cubic-bezier(.55,0,.15,1.3), width .35s cubic-bezier(.55,0,.15,1.3)}
+  .tabbar .dot{display:inline-block;width:8px;height:8px;border-radius:50%;
+               background:var(--red); margin-left:7px; visibility:hidden;
+               animation:blink 1.2s infinite}
+  .tabbar .dot.show{visibility:visible}
+  @keyframes blink{50%{opacity:.25}}
+  .view{display:none}
+  .view.on{display:block; animation:fadeUp .4s cubic-bezier(.2,.8,.3,1)}
+  @keyframes fadeUp{from{opacity:0; transform:translateY(16px)}to{opacity:1}}
+  @keyframes rise{from{opacity:0; transform:translateY(18px) scale(.97)}
+                  to{opacity:1; transform:none}}
+
+  h2{font-size:12.5px; text-transform:uppercase; letter-spacing:.12em;
+     color:var(--muted); margin:20px 2px 10px; font-weight:700;
+     display:flex; align-items:center; justify-content:space-between; gap:10px}
+  #btnReviewAll{display:none; text-transform:none; letter-spacing:normal;
+     font-size:12.5px; font-weight:700; font-family:inherit;
+     background:#fff; color:var(--amber); border:1.5px solid rgba(184,138,94,.4);
+     border-radius:99px; padding:5px 13px; cursor:pointer;
+     transition:background .2s, transform .15s}
+  #btnReviewAll:hover{background:var(--amber-wash)}
+  #btnReviewAll:active{transform:scale(.96)}
+  #btnReviewAll.show{display:inline-block}
+
+  /* ---------- transcript cards ---------- */
+  #transcript{perspective:1000px}
+  .utter{background:var(--card); border:1px solid var(--line);
+         border-left:4px solid var(--link);
+         border-radius:var(--radius); padding:12px 14px; margin-bottom:12px;
+         animation:rise .45s cubic-bezier(.2,.9,.3,1.15);
+         transform-style:preserve-3d; transition:transform .25s ease, box-shadow .25s;
+         box-shadow:var(--shadow)}
+  .utter.check{border-left-color:var(--amber); background:var(--amber-wash)}
+  .utter.critical{border-left-color:var(--red); background:var(--red-wash)}
+  .utter.reviewed{border-left-color:var(--green); background:var(--card); animation:none}
+  .utter .txt{outline:none; min-height:1.4em; white-space:pre-wrap; font-size:15px;
+              border-radius:8px; padding:2px 4px; margin:-2px -4px;
+              transition:background .2s, box-shadow .2s}
+  .utter .txt:hover{background:rgba(28,35,43,.04);
+              box-shadow:inset 0 0 0 1px rgba(28,35,43,.08)}
+  .utter .txt:focus{background:rgba(28,35,43,.05);
+              box-shadow:inset 0 0 0 1.5px var(--primary)}
+  .utter .edithint{display:block; font-size:11.5px; color:var(--muted);
+              opacity:.7; margin-top:6px}
+  .flagline{font-size:12.5px; color:var(--muted); margin-top:8px; line-height:1.6}
+  .flagline b.critical{color:var(--red)} .flagline b.check{color:var(--amber)}
+  .utter .actions{margin-top:10px; display:flex; gap:8px; flex-wrap:wrap}
+  .actionbtn{background:#fff; border-radius:11px; padding:6px 14px;
+             font-weight:700; cursor:pointer; font-size:13px;
+             transition:all .25s cubic-bezier(.3,1.3,.5,1)}
+  .actionbtn:not(:disabled):hover{transform:scale(1.04)}
+  .actionbtn:not(:disabled):active{transform:scale(.96)}
+  .reviewbtn{border:1.5px solid var(--green); color:var(--green)}
+  .reviewbtn:not(.done):hover{background:var(--green-wash)}
+  .reviewbtn.done{background:var(--green); color:#fff; cursor:default;
+             transform:scale(1.02)}
+  .editbtn{border:1.5px solid var(--primary); color:var(--primary)}
+  .editbtn:hover{background:#eef2f3}
+  .deletebtn{border:1.5px solid var(--red); color:var(--red)}
+  .deletebtn:hover{background:var(--red-wash)}
+
+  /* ---------- image cards / chips ---------- */
+  .card{background:var(--card); border:1.5px dashed var(--line2);
+        border-radius:var(--radius); box-shadow:var(--shadow);
+        padding:13px 15px; margin:12px 0; animation:rise .45s ease;
+        transform-style:preserve-3d; transition:transform .25s ease}
+  .card pre{white-space:pre-wrap; font-size:13.5px; margin:9px 0;
+            font-family:inherit; color:var(--text); outline:none}
+  .card .row{display:flex; gap:10px}
+  .card .row button{flex:1; padding:11px; border:0; border-radius:12px;
+                    font-weight:700; cursor:pointer; color:#fff; font-size:13.5px;
+                    transition:transform .15s, filter .2s}
+  .card .row button:hover{transform:translateY(-2px)}
+  .card .row button:active{transform:scale(.96)}
+  .confirmbtn{background:var(--green)}
+  .discardbtn{background:#aab0bf}
+  .chip{display:inline-block; background:var(--green-wash);
+        border:1px solid rgba(126,155,122,.4); color:var(--green); font-size:12px;
+        border-radius:99px; padding:4px 12px; margin:2px 6px 2px 0;
+        animation:rise .35s ease; font-weight:600}
+
+  /* ---------- note ---------- */
+  #noteOut{background:var(--card); border:1px solid var(--line);
+           border-radius:var(--radius); box-shadow:var(--shadow);
+           padding:16px; white-space:pre-wrap;
+           font-size:13.5px; line-height:1.65; display:none; color:var(--text);
+           font-family:ui-monospace,Menlo,Consolas,monospace;
+           animation:rise .5s cubic-bezier(.2,.9,.3,1.1)}
+  .notebtns{display:none; gap:10px; margin-top:12px}
+  .notebtns button{flex:1; padding:13px; border:0; border-radius:13px;
+                   font-weight:700; cursor:pointer; color:#fff; font-size:14px;
+                   background:var(--primary);
+                   box-shadow:0 8px 22px -10px rgba(91,117,130,.45);
+                   transition:transform .15s, background .2s}
+  .notebtns button:hover{transform:translateY(-2px); background:var(--primary-soft)}
+  .notebtns button:active{transform:scale(.97)}
+  .issues{display:none; background:var(--amber-wash);
+          border-left:4px solid var(--amber); border:1px solid rgba(184,138,94,.2);
+          border-left:4px solid var(--amber); border-radius:var(--radius);
+          padding:12px 14px; font-size:13px; margin-bottom:12px;
+          animation:rise .4s ease; box-shadow:var(--shadow)}
+  .hint{color:var(--muted); font-size:13.5px}
+
+  /* ---------- bottom dock ---------- */
+  #genWrap{position:fixed; bottom:0; left:0; right:0; z-index:10;
+           padding:14px 16px calc(14px + env(safe-area-inset-bottom));
+           background:rgba(250,245,239,.85); backdrop-filter:var(--blur);
+           -webkit-backdrop-filter:var(--blur);
+           border-top:1px solid var(--line)}
+  #btnNote{width:100%; max-width:780px; display:block; margin:0 auto;
+           padding:16px; font-size:15.5px; font-weight:800; border:0;
+           border-radius:var(--radius); cursor:pointer; color:#fff;
+           background:var(--primary);
+           transition:background .3s, transform .18s, box-shadow .3s, opacity .25s;
+           box-shadow:0 10px 28px -12px rgba(91,117,130,.45)}
+  #btnNote:not(:disabled):hover{background:var(--primary-soft); transform:translateY(-2px)}
+  #btnNote:not(:disabled):active{transform:scale(.98)}
+  #btnNote:disabled{background:#e8e3da; color:#a3a8af;
+           cursor:default; box-shadow:none}
+  #photoInput{display:none}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none !important; transition:none !important}
+    .utter,.card{transform:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header>
+  <span id="recDot"></span>
+  <h1>Auralis <b>AI</b></h1>
+  <span id="asrBadge" class="badge">offline</span>
+  <div class="langwrap" id="langWrap">
+    <button id="langDe" class="on">DE</button><button id="langEn">EN</button>
+  </div>
+</header>
+
+<main>
+  <div class="controls">
+    <button id="btnStart">&#9658; Start</button>
+    <button id="btnHold" disabled>&#10073;&#10073; Halten</button>
+    <button id="btnStop" disabled>&#9632; Stopp</button>
+    <button id="btnPhoto" title="Klinisches Foto">&#128247;</button>
+    <button id="btnMicTest" title="Mikrofon testen">&#127908;</button>
+  </div>
+  <input type="file" id="photoInput" accept="image/*" capture="environment">
+
+  <div id="vizWrap"><canvas id="viz" aria-hidden="true"></canvas></div>
+
+  <div id="micPanel">
+    <b id="micTitle">Mikrofon-Test</b>
+    <div id="micBarWrap"><div id="micBar"></div></div>
+    <div id="micVerdict">…</div>
+    <label id="micProcRow">
+      <input type="checkbox" id="micProcToggle" checked>
+      <span id="micProcLabel"></span>
+    </label>
+  </div>
+
+  <div class="tabbar" id="tabbar">
+    <span class="tabslider" aria-hidden="true"></span>
+    <button id="tabTranscript" class="on">Transkript<span class="dot" id="dotFlags"></span></button>
+    <button id="tabPhoto">Foto<span class="dot" id="dotPhoto"></span></button>
+    <button id="tabNote">Arztbrief<span class="dot" id="dotNote"></span></button>
+  </div>
+
+  <div id="viewTranscript" class="view on">
+    <h2 id="hTranscript">Live-Transkript <span class="hint" id="hTranscriptHint">(Blöcke sind editierbar)</span>
+      <button id="btnReviewAll" type="button"></button>
+    </h2>
+    <div id="transcript"><p class="hint" id="emptyHint">Noch keine Aufnahme.
+      Konsultation starten und normal sprechen — der Text erscheint pro Äußerung.</p></div>
+  </div>
+
+  <div id="viewPhoto" class="view">
+    <h2 id="hPhoto">Klinisches Foto</h2>
+    <p class="hint" id="photoEmpty">Noch kein Foto. 📷 oben verwenden, um ein
+      klinisches Foto aufzunehmen oder auszuwählen.</p>
+    <div id="imageCards"></div>
+    <div id="confirmedChips"></div>
+  </div>
+
+  <div id="viewNote" class="view">
+    <h2 id="hNote">Arztbrief</h2>
+    <p class="hint" id="noteEmpty">Der Arztbrief erscheint hier nach Ende der
+      Konsultation (automatisch, sobald alle Markierungen geprüft sind).</p>
+    <div class="issues" id="issuesBox"></div>
+    <div id="noteOut"></div>
+    <div class="notebtns" id="noteBtns">
+      <button id="btnCopy">Kopieren</button>
+      <button id="btnDownload">Herunterladen (.txt)</button>
+    </div>
+  </div>
+</main>
+
+<div id="genWrap">
+  <button id="btnNote" disabled>Konsultation starten, um zu beginnen</button>
+</div>
+
+<script>
+"use strict";
+/* ============================== state ================================== */
+const S = {
+  lang: "de", ws: null, audioCtx: null, processor: null, source: null,
+  stream: null, analyser: null, recording: false, held: false, stopped: false,
+  utterances: new Map(),
+  confirmedImages: [],
+  noteBusy: false,
+  autoPending: false,
+  audioProc: localStorage.getItem("audioProc") !== "off",
+};
+function audioConstraints(){
+  return {channelCount:1, echoCancellation:S.audioProc, noiseSuppression:S.audioProc};
+}
+const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const TXT = {
+  de:{start:"▶ Konsultation starten",hold:"❚❚ Halten",resume:"▶ Weiter",
+      stop:"■ Konsultation beenden",begin:"Konsultation starten, um zu beginnen",
+      tabTranscript:"Transkript",tabPhoto:"Foto",tabNote:"Arztbrief",
+      hPhoto:"Klinisches Foto",photoEmpty:"Noch kein Foto. 📷 oben verwenden, um ein klinisches Foto aufzunehmen oder auszuwählen.",
+      noteEmpty:"Der Arztbrief erscheint hier nach Ende der Konsultation (automatisch, sobald alle Markierungen geprüft sind).",
+      resolve:n=>`${n} markierte${n===1?"n":""} Begriff${n===1?"":"e"} prüfen, um fortzufahren`,
+      gen:"Arztbrief erstellen",genBusy:"Erstelle Arztbrief …",
+      reviewed:"✓ Geprüft",review:"Als geprüft markieren",
+      confirm:"In OBJEKTIV übernehmen",discard:"Verwerfen",
+      imgChip:"Bildbefund bestätigt",copied:"Kopiert ✓",copy:"Kopieren",
+      stillRec:"Erst Konsultation beenden",
+      hTranscript:"Live-Transkript",hTranscriptHint:"(Blöcke sind editierbar)",
+      hNote:"Arztbrief",
+      emptyHint:"Noch keine Aufnahme. Konsultation starten und normal sprechen — der Text erscheint pro Äußerung.",
+      photoTitle:"Klinisches Foto",download:"Herunterladen (.txt)",
+      candidate:"📷 Bildbefund (Kandidat",analyzing:"Analysiere lokal …",
+      grounding:"Grounding-Prüfung:",
+      micTitle:"Mikrofon-Test",micBtnTitle:"Mikrofon testen",
+      micSpeak:"Sprechen Sie normal — Pegel wird gemessen (5 s) …",
+      micOk:"✓ Mikrofon OK — Pegel gut",
+      micLow:"⚠ Signal sehr leise — näher ans Mikrofon oder Eingangspegel erhöhen",
+      micNone:"✗ Kein Signal erkannt — Mikrofonauswahl/Stummschaltung prüfen",
+      micDenied:"✗ Mikrofonzugriff verweigert — Browser-Berechtigung erteilen",
+      micNoDevice:"✗ Kein Mikrofon gefunden — macOS: Systemeinstellungen → Datenschutz → Mikrofon für den Browser aktivieren",
+      micInsecure:"✗ Seite unsicher geladen (file:// ?) — über http://localhost:8000 öffnen, sonst blockiert der Browser das Mikrofon",
+      micBusy:"Test läuft bereits / Aufnahme aktiv",
+      micProc:"Echo-/Rauschunterdrückung (für Mikrofon ein, bei Wiedergabe über Lautsprecher ggf. ausschalten)",
+      editHint:"✎ antippen/klicken, um den Text zu bearbeiten",
+      reviewAll:"Alle als geprüft markieren",
+      editBtn:"✎ Bearbeiten",deleteBtn:"🗑 Löschen",
+      deleteConfirm:"Diesen Transkript-Block wirklich löschen?"},
+  en:{start:"▶ Start consultation",hold:"❚❚ Hold",resume:"▶ Resume",
+      stop:"■ End consultation",begin:"Start a consultation to begin",
+      tabTranscript:"Transcript",tabPhoto:"Photo",tabNote:"Note",
+      hPhoto:"Clinical photo",photoEmpty:"No photo yet. Use 📷 above to take or pick a clinical photo.",
+      noteEmpty:"The note appears here after the consultation ends (automatically, once all flags are reviewed).",
+      resolve:n=>`Resolve ${n} flagged term${n===1?"":"s"} to continue`,
+      gen:"Generate note",genBusy:"Generating note …",
+      reviewed:"✓ Reviewed",review:"Mark reviewed",
+      confirm:"Add to OBJEKTIV",discard:"Discard",
+      imgChip:"Image finding confirmed",copied:"Copied ✓",copy:"Copy",
+      stillRec:"End the consultation first",
+      hTranscript:"Live transcript",hTranscriptHint:"(blocks are editable)",
+      hNote:"Clinical note",
+      emptyHint:"No recording yet. Start a consultation and speak normally — text appears per utterance.",
+      photoTitle:"Clinical photo",download:"Download (.txt)",
+      candidate:"📷 Image finding (candidate",analyzing:"Analyzing locally …",
+      grounding:"Grounding check:",
+      micTitle:"Microphone test",micBtnTitle:"Test microphone",
+      micSpeak:"Speak normally — measuring level (5 s) …",
+      micOk:"✓ Microphone OK — good level",
+      micLow:"⚠ Signal very quiet — move closer or raise input gain",
+      micNone:"✗ No signal detected — check mic selection / mute switch",
+      micDenied:"✗ Microphone access denied — grant browser permission",
+      micNoDevice:"✗ No microphone found — macOS: System Settings → Privacy & Security → Microphone, enable your browser",
+      micInsecure:"✗ Page loaded insecurely (file:// ?) — open via http://localhost:8000, browsers block the mic otherwise",
+      micBusy:"Test already running / recording active",
+      micProc:"Echo/noise suppression (keep on for a mic; turn off if playing audio through speakers)",
+      editHint:"✎ tap/click to edit this text",
+      reviewAll:"Mark all reviewed",
+      editBtn:"✎ Edit",deleteBtn:"🗑 Delete",
+      deleteConfirm:"Delete this transcript block?"}
+};
+const t = () => TXT[S.lang];
+const $ = id => document.getElementById(id);
+
+/* ============================ visualizer =============================== */
+const viz = $("viz"), vctx = viz.getContext("2d");
+let vizW = 0, vizH = 0;
+function vizResize(){
+  const r = viz.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  viz.width = vizW = Math.round(r.width * dpr);
+  viz.height = vizH = Math.round(74 * dpr);
+}
+addEventListener("resize", vizResize);
+const freq = new Uint8Array(128);
+function drawViz(ts){
+  requestAnimationFrame(drawViz);
+  if (REDUCED && !S.recording) return;
+  vctx.clearRect(0, 0, vizW, vizH);
+  const N = 56, gap = vizW / N, mid = vizH / 2;
+  const grad = vctx.createLinearGradient(0, 0, vizW, 0);
+  grad.addColorStop(0, "#8fa3ad"); grad.addColorStop(.5, "#5b7582");
+  grad.addColorStop(1, "#8fa3ad");
+  vctx.fillStyle = grad;
+  const live = S.recording && !S.held && S.analyser;
+  if (live) S.analyser.getByteFrequencyData(freq);
+  for (let i = 0; i < N; i++){
+    let a;
+    if (live){
+      a = (freq[Math.floor(i * freq.length / N / 1.6)] / 255) * (mid * .92) + 2;
+    } else {
+      a = (Math.sin(ts / 900 + i * .55) + Math.sin(ts / 1400 + i * .23)) * mid * .07
+          + mid * .1;
+      a = Math.abs(a) + 1.5;
+    }
+    const w = Math.max(2, gap * .45), x = i * gap + gap * .27;
+    vctx.beginPath();
+    if (vctx.roundRect) vctx.roundRect(x, mid - a, w, a * 2, Math.min(w / 2, a));
+    else vctx.rect(x, mid - a, w, a * 2);
+    vctx.fill();
+  }
+}
+vizResize(); requestAnimationFrame(drawViz);
+
+/* ============================ 3D tilt =================================== */
+const TILT_OK = matchMedia("(hover:hover) and (pointer:fine)").matches && !REDUCED;
+function attachTilt(el){
+  if (!TILT_OK) return;
+  el.addEventListener("pointermove", e => {
+    if (el.querySelector(":focus")) return;
+    const r = el.getBoundingClientRect();
+    const rx = ((e.clientY - r.top) / r.height - .5) * -5;
+    const ry = ((e.clientX - r.left) / r.width - .5) * 6;
+    el.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(6px)`;
+  });
+  el.addEventListener("pointerleave", () => { el.style.transform = ""; });
+}
+
+/* ============================ websocket ================================ */
+function connectWS(){
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  S.ws = new WebSocket(`${proto}://${location.host}/ws/transcribe`);
+  S.ws.binaryType = "arraybuffer";
+  S.ws.onopen = () => S.ws.send(JSON.stringify({type:"config", lang:S.lang}));
+  S.ws.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if (m.type === "ready"){
+      const b = $("asrBadge");
+      b.textContent = m.asr === "live" ? "ASR: live" : "ASR: stub";
+      b.className = "badge " + (m.asr === "live" ? "live" : "stub");
+    } else if (m.type === "utterance"){ renderUtterance(m); }
+    else if (m.type === "flushed" && S.autoPending){ tryAutoGenerate(); }
+  };
+  S.ws.onclose = () => {
+    const b = $("asrBadge");
+    b.textContent = "offline"; b.className = "badge";
+    if (S.recording) setTimeout(connectWS, 1500);
+  };
+}
+
+/* ============================== audio ================================== */
+async function startAudio(){
+  S.stream = await navigator.mediaDevices.getUserMedia({audio: audioConstraints()});
+  S.audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  S.source = S.audioCtx.createMediaStreamSource(S.stream);
+  S.analyser = S.audioCtx.createAnalyser();
+  S.analyser.fftSize = 256;
+  S.source.connect(S.analyser);
+  S.processor = S.audioCtx.createScriptProcessor(4096, 1, 1);
+  const inRate = S.audioCtx.sampleRate, outRate = 16000;
+  S.processor.onaudioprocess = e => {
+    if (!S.recording || S.held || !S.ws || S.ws.readyState !== 1) return;
+    const inp = e.inputBuffer.getChannelData(0);
+    const ratio = inRate / outRate, outLen = Math.floor(inp.length / ratio);
+    const pcm = new Int16Array(outLen);
+    for (let i = 0; i < outLen; i++){
+      const v = Math.max(-1, Math.min(1, inp[Math.floor(i * ratio)]));
+      pcm[i] = v < 0 ? v * 0x8000 : v * 0x7FFF;
+    }
+    S.ws.send(pcm.buffer);
+  };
+  S.source.connect(S.processor);
+  S.processor.connect(S.audioCtx.destination);
+}
+function stopAudio(){
+  try{ S.processor && S.processor.disconnect(); S.source && S.source.disconnect();
+       S.stream && S.stream.getTracks().forEach(tr => tr.stop());
+       S.audioCtx && S.audioCtx.close(); }catch(_){}
+  S.processor = S.source = S.stream = S.audioCtx = S.analyser = null;
+}
+
+/* ========================= transcript blocks =========================== */
+function renderUtterance(m){
+  $("emptyHint") && $("emptyHint").remove();
+  const flags = m.flags || [];
+  const hasCrit = flags.some(f => f.type === "critical");
+  const cls = hasCrit ? "critical" : flags.length ? "check" : "";
+  const div = document.createElement("div");
+  div.className = "utter " + cls;
+  const txt = document.createElement("div");
+  txt.className = "txt"; txt.contentEditable = "true"; txt.textContent = m.text;
+  div.appendChild(txt);
+  const hint = document.createElement("small");
+  hint.className = "edithint"; hint.textContent = t().editHint;
+  div.appendChild(hint);
+  if (flags.length){
+    const fl = document.createElement("div");
+    fl.className = "flagline";
+    fl.innerHTML = flags.map(f =>
+      `<b class="${f.type}">${f.type === "critical" ? "&#9888;" : "&#9998;"} ${escapeHtml(f.term)}</b> — ${escapeHtml(f.reason)}`
+    ).join("<br>");
+    div.appendChild(fl);
+  }
+  const reviewed = flags.length === 0;
+  const actions = document.createElement("div");
+  actions.className = "actions";
+  const reviewBtn = document.createElement("button");
+  reviewBtn.className = "actionbtn reviewbtn" + (reviewed ? " done" : "");
+  reviewBtn.textContent = reviewed ? t().reviewed : t().review;
+  reviewBtn.disabled = reviewed;
+  reviewBtn.onclick = () => markReviewed(m.id);
+  actions.appendChild(reviewBtn);
+  const editBtn = document.createElement("button");
+  editBtn.className = "actionbtn editbtn"; editBtn.type = "button";
+  editBtn.textContent = t().editBtn;
+  editBtn.onclick = () => {
+    txt.focus();
+    const range = document.createRange();
+    range.selectNodeContents(txt);
+    range.collapse(false);
+    const sel = window.getSelection();
+    sel.removeAllRanges(); sel.addRange(range);
+  };
+  actions.appendChild(editBtn);
+  const delBtn = document.createElement("button");
+  delBtn.className = "actionbtn deletebtn"; delBtn.type = "button";
+  delBtn.textContent = t().deleteBtn;
+  delBtn.onclick = () => deleteUtterance(m.id);
+  actions.appendChild(delBtn);
+  div.appendChild(actions);
+  $("transcript").appendChild(div);
+  S.utterances.set(m.id, {el:txt, flags, reviewed, div, btn:reviewBtn});
+  div.scrollIntoView({behavior: REDUCED ? "auto" : "smooth", block:"end"});
+  updateGate();
+}
+function escapeHtml(s){ const d = document.createElement("div");
+  d.textContent = s; return d.innerHTML; }
+function unresolvedCount(){
+  let n = 0; S.utterances.forEach(u => { if (!u.reviewed) n++; }); return n;
+}
+function correctedTranscript(){
+  return [...S.utterances.values()].map(u => u.el.textContent.trim())
+         .filter(Boolean).join(" ");
+}
+function markReviewed(id){
+  const u = S.utterances.get(id);
+  if (!u || u.reviewed) return;
+  u.reviewed = true;
+  if (u.btn){
+    u.btn.classList.add("done");
+    u.btn.textContent = t().reviewed;
+    u.btn.disabled = true;
+  }
+  u.div.classList.add("reviewed");
+  updateGate();
+}
+function reviewAll(){
+  S.utterances.forEach((u, id) => markReviewed(id));
+}
+function deleteUtterance(id){
+  const u = S.utterances.get(id);
+  if (!u) return;
+  if (!confirm(t().deleteConfirm)) return;
+  u.div.remove();
+  S.utterances.delete(id);
+  if (S.utterances.size === 0){
+    const tr = $("transcript");
+    const eh = document.createElement("p");
+    eh.className = "hint"; eh.id = "emptyHint"; eh.textContent = t().emptyHint;
+    tr.appendChild(eh);
+  }
+  updateGate();
+}
+
+/* ============================== tabs =================================== */
+const TABS = ["transcript", "photo", "note"];
+function setTab(name){
+  for (const n of TABS){
+    const on = n === name;
+    $("tab" + n[0].toUpperCase() + n.slice(1)).classList.toggle("on", on);
+    $("view" + n[0].toUpperCase() + n.slice(1)).classList.toggle("on", on);
+  }
+  if (name !== "note") $("dotNote").classList.remove("show");
+  if (name !== "photo") $("dotPhoto").classList.remove("show");
+  const btn = $("tab" + name[0].toUpperCase() + name.slice(1));
+  const bar = $("tabbar");
+  const slider = bar.querySelector(".tabslider");
+  slider.style.width = btn.offsetWidth + "px";
+  slider.style.transform = `translateX(${btn.offsetLeft - 5}px)`;
+}
+$("tabTranscript").onclick = () => setTab("transcript");
+$("tabPhoto").onclick = () => setTab("photo");
+$("tabNote").onclick = () => setTab("note");
+window.addEventListener("resize", () => {
+  const current = TABS.find(n => $("tab" + n[0].toUpperCase() + n.slice(1)).classList.contains("on"));
+  if (current) setTab(current);
+});
+
+/* ======================== review gate / note =========================== */
+function tryAutoGenerate(){
+  if (!S.autoPending) return;
+  S.autoPending = false;
+  updateGate();
+  if (S.recording || S.noteBusy || S.utterances.size === 0) return;
+  if (unresolvedCount() === 0) generateNote();
+  else setTab("transcript");
+}
+
+function updateGate(){
+  $("dotFlags").classList.toggle("show", unresolvedCount() > 0);
+  $("btnReviewAll").classList.toggle("show", unresolvedCount() > 0);
+  const btn = $("btnNote");
+  if (S.noteBusy){ btn.disabled = true; btn.textContent = t().genBusy; return; }
+  if (S.utterances.size === 0){ btn.disabled = true; btn.textContent = t().begin; return; }
+  if (S.recording){ btn.disabled = true; btn.textContent = t().stillRec; return; }
+  const n = unresolvedCount();
+  if (n > 0){ btn.disabled = true; btn.textContent = t().resolve(n); }
+  else      { btn.disabled = false; btn.textContent = t().gen; }
+}
+async function generateNote(){
+  S.noteBusy = true; updateGate();
+  try{
+    const resp = await fetch("/api/generate-note", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ transcript: correctedTranscript(),
+                             images: S.confirmedImages, language: S.lang })});
+    const data = await resp.json();
+    const out = $("noteOut");
+    $("noteEmpty").style.display = "none";
+    out.style.display = "block"; out.textContent = data.note || data.error;
+    $("noteBtns").style.display = "flex";
+    setTab("note");
+    const ib = $("issuesBox");
+    if (data.issues && data.issues.length){
+      ib.style.display = "block";
+      ib.innerHTML = "<b>" + escapeHtml(t().grounding) + "</b><br>" +
+        data.issues.map(escapeHtml).join("<br>");
+    } else ib.style.display = "none";
+    out.scrollIntoView({behavior: REDUCED ? "auto" : "smooth"});
+  } catch(e){ alert("Fehler / error: " + e.message); }
+  S.noteBusy = false; updateGate();
+}
+
+/* ============================ image flow ================================ */
+function updatePhotoEmpty(){
+  const has = $("imageCards").children.length > 0 || $("confirmedChips").children.length > 0;
+  $("photoEmpty").style.display = has ? "none" : "block";
+  $("dotPhoto").classList.toggle("show", $("imageCards").children.length > 0);
+}
+async function handlePhoto(file){
+  if (!file) return;
+  setTab("photo");
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = "<b>" + escapeHtml(t().candidate) + ")</b><pre>" +
+                   escapeHtml(t().analyzing) + "</pre>";
+  $("imageCards").appendChild(card);
+  updatePhotoEmpty();
+  attachTilt(card);
+  const fd = new FormData();
+  fd.append("image", file); fd.append("language", S.lang);
+  try{
+    const resp = await fetch("/api/describe-image", {method:"POST", body:fd});
+    const data = await resp.json();
+    card.innerHTML = "<b>" + escapeHtml(t().candidate) +
+      (data.stub ? " — STUB" : "") + ")</b>";
+    const pre = document.createElement("pre");
+    pre.contentEditable = "true"; pre.textContent = data.description;
+    card.appendChild(pre);
+    const row = document.createElement("div"); row.className = "row";
+    const ok = document.createElement("button");
+    ok.className = "confirmbtn"; ok.textContent = t().confirm;
+    ok.onclick = () => {
+      S.confirmedImages.push(pre.textContent);
+      card.remove();
+      const chip = document.createElement("span");
+      chip.className = "chip"; chip.textContent = "✓ " + t().imgChip;
+      $("confirmedChips").appendChild(chip);
+      updatePhotoEmpty();
+    };
+    const no = document.createElement("button");
+    no.className = "discardbtn"; no.textContent = t().discard;
+    no.onclick = () => { card.remove(); updatePhotoEmpty(); };
+    row.appendChild(ok); row.appendChild(no); card.appendChild(row);
+  } catch(e){
+    card.querySelector("pre").textContent = "Fehler / error: " + e.message;
+  }
+}
+
+/* ============================ mic check ================================ */
+let micTesting = false;
+async function micTest(){
+  if (micTesting || S.recording){
+    $("micVerdict").textContent = t().micBusy;
+    $("micPanel").style.display = "block";
+    return;
+  }
+  micTesting = true;
+  const panel = $("micPanel"), bar = $("micBar"), verdict = $("micVerdict");
+  panel.style.display = "block";
+  $("micTitle").textContent = t().micTitle;
+  verdict.textContent = t().micSpeak;
+  bar.style.width = "0%"; bar.classList.remove("low");
+
+  let stream, ctx;
+  try{
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+      throw {name:"InsecureContext"};
+    stream = await navigator.mediaDevices.getUserMedia({audio: audioConstraints()});
+    ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const src = ctx.createMediaStreamSource(stream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    src.connect(analyser);
+    const buf = new Float32Array(analyser.fftSize);
+    let maxRms = 0;
+    const t0 = performance.now();
+
+    await new Promise(resolve => {
+      (function tick(){
+        analyser.getFloatTimeDomainData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) sum += buf[i]*buf[i];
+        const rms = Math.sqrt(sum / buf.length);
+        maxRms = Math.max(maxRms, rms);
+        const pct = Math.min(100, rms * 600);
+        bar.style.width = pct.toFixed(0) + "%";
+        bar.classList.toggle("low", pct < 20);
+        if (performance.now() - t0 < 5000) requestAnimationFrame(tick);
+        else resolve();
+      })();
+    });
+
+    verdict.textContent = maxRms > 0.03 ? t().micOk
+                        : maxRms > 0.005 ? t().micLow
+                        : t().micNone;
+    bar.style.width = Math.min(100, maxRms * 600).toFixed(0) + "%";
+  } catch(e){
+    const n = e && e.name;
+    verdict.textContent =
+      n === "InsecureContext" ? t().micInsecure :
+      (n === "NotFoundError" || n === "OverconstrainedError" || n === "DevicesNotFoundError")
+        ? t().micNoDevice :
+      t().micDenied + " (" + n + ")";
+  } finally {
+    try{ stream && stream.getTracks().forEach(tr => tr.stop());
+         ctx && ctx.close(); }catch(_){}
+    micTesting = false;
+  }
+}
+
+/* ============================ session reset ============================ */
+function resetSession(){
+  S.utterances.clear();
+  S.confirmedImages = [];
+  S.autoPending = false;
+  const tr = $("transcript");
+  tr.innerHTML = "";
+  const eh = document.createElement("p");
+  eh.className = "hint"; eh.id = "emptyHint"; eh.textContent = t().emptyHint;
+  tr.appendChild(eh);
+  $("imageCards").innerHTML = "";
+  $("confirmedChips").innerHTML = "";
+  updatePhotoEmpty();
+  $("noteOut").textContent = ""; $("noteOut").style.display = "none";
+  $("noteBtns").style.display = "none";
+  $("issuesBox").style.display = "none"; $("issuesBox").innerHTML = "";
+  $("noteEmpty").style.display = "block";
+  $("dotFlags").classList.remove("show");
+  $("dotNote").classList.remove("show");
+  $("dotPhoto").classList.remove("show");
+  setTab("transcript");
+  updateGate();
+}
+
+/* ============================== wiring ================================= */
+$("btnStart").onclick = async () => {
+  if (S.recording) return;
+  resetSession();
+  try{
+    connectWS(); await startAudio();
+    S.recording = true; S.held = false; S.stopped = false;
+    $("recDot").classList.add("on");
+    $("btnStart").disabled = true; $("btnHold").disabled = false;
+    $("btnStop").disabled = false; updateGate();
+  } catch(e){ alert("Mikrofon nicht verfügbar / mic unavailable: " + e.message); }
+};
+$("btnReviewAll").onclick = reviewAll;
+$("btnHold").onclick = () => {
+  S.held = !S.held;
+  $("btnHold").textContent = S.held ? t().resume : t().hold;
+  if (S.held && S.ws && S.ws.readyState === 1)
+    S.ws.send(JSON.stringify({type:"flush"}));
+};
+$("btnStop").onclick = () => {
+  if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify({type:"flush"}));
+  S.recording = false; S.stopped = true; S.held = false;
+  S.autoPending = true;
+  setTimeout(() => { stopAudio(); S.ws && S.ws.close(); }, 900);
+  $("recDot").classList.remove("on");
+  $("btnStart").disabled = false; $("btnHold").disabled = true;
+  $("btnHold").textContent = t().hold; $("btnStop").disabled = true;
+  setTimeout(tryAutoGenerate, 1500);
+};
+$("btnPhoto").onclick = () => $("photoInput").click();
+$("btnMicTest").onclick = micTest;
+$("micProcToggle").checked = S.audioProc;
+$("micProcToggle").onchange = e => {
+  S.audioProc = e.target.checked;
+  localStorage.setItem("audioProc", S.audioProc ? "on" : "off");
+};
+$("photoInput").onchange = e => { handlePhoto(e.target.files[0]); e.target.value = ""; };
+$("btnNote").onclick = generateNote;
+$("btnCopy").onclick = async () => {
+  await navigator.clipboard.writeText($("noteOut").textContent);
+  $("btnCopy").textContent = t().copied;
+  setTimeout(() => $("btnCopy").textContent = t().copy, 1500);
+};
+$("btnDownload").onclick = () => {
+  const blob = new Blob([$("noteOut").textContent],
+                        {type:"text/plain;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "arztbrief_" + new Date().toISOString().slice(0,16)
+               .replace(/[:T]/g,"-") + ".txt";
+  a.click(); URL.revokeObjectURL(a.href);
+};
+function setLang(l){
+  S.lang = l;
+  $("langDe").classList.toggle("on", l === "de");
+  $("langEn").classList.toggle("on", l === "en");
+  $("langWrap").classList.toggle("en", l === "en");
+  if (S.ws && S.ws.readyState === 1)
+    S.ws.send(JSON.stringify({type:"config", lang:l}));
+  $("btnStart").textContent = t().start;
+  $("btnHold").textContent = S.held ? t().resume : t().hold;
+  $("btnStop").textContent = t().stop;
+  $("btnPhoto").title = t().photoTitle;
+  $("btnMicTest").title = t().micBtnTitle;
+  $("micTitle").textContent = t().micTitle;
+  $("micProcLabel").textContent = t().micProc;
+  $("btnReviewAll").textContent = t().reviewAll;
+  $("tabTranscript").childNodes[0].textContent = t().tabTranscript;
+  $("tabPhoto").childNodes[0].textContent = t().tabPhoto;
+  $("tabNote").childNodes[0].textContent = t().tabNote;
+  $("hTranscript").childNodes[0].textContent = t().hTranscript + " ";
+  $("hTranscriptHint").textContent = t().hTranscriptHint;
+  $("hPhoto").textContent = t().hPhoto;
+  $("photoEmpty").textContent = t().photoEmpty;
+  $("hNote").textContent = t().hNote;
+  $("noteEmpty").textContent = t().noteEmpty;
+  const eh = $("emptyHint"); if (eh) eh.textContent = t().emptyHint;
+  $("btnCopy").textContent = t().copy;
+  $("btnDownload").textContent = t().download;
+  document.querySelectorAll(".edithint").forEach(h => h.textContent = t().editHint);
+  document.querySelectorAll(".reviewbtn").forEach(b =>
+    b.textContent = b.classList.contains("done") ? t().reviewed : t().review);
+  document.querySelectorAll(".editbtn").forEach(b => b.textContent = t().editBtn);
+  document.querySelectorAll(".deletebtn").forEach(b => b.textContent = t().deleteBtn);
+  document.querySelectorAll(".confirmbtn").forEach(b => b.textContent = t().confirm);
+  document.querySelectorAll(".discardbtn").forEach(b => b.textContent = t().discard);
+  document.querySelectorAll(".chip").forEach(c => c.textContent = "✓ " + t().imgChip);
+  updateGate();
+  const current = TABS.find(n => $("tab" + n[0].toUpperCase() + n.slice(1)).classList.contains("on"));
+  if (current) setTab(current);
+}
+$("langDe").onclick = () => setLang("de");
+$("langEn").onclick = () => setLang("en");
+
+if ("serviceWorker" in navigator)
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+setLang("de");
+</script>
+</body>
+</html>

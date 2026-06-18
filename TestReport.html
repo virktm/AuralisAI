@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auralis AI — Test Report (TestDataSet DE + EN)</title>
+<style>
+  :root{--bg:#0e1726;--panel:#16213a;--panel2:#1c2a4a;--text:#e8edf6;
+        --muted:#8fa1bf;--accent:#36c5b9;--accent2:#2596be;--amber:#f0a832;
+        --red:#e5484d;--green:#46a758;--radius:12px}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font:15.5px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{background:var(--panel);padding:22px 24px;border-bottom:2px solid var(--accent)}
+  header h1{margin:0;font-size:22px} header h1 b{color:var(--accent)}
+  header .meta{color:var(--muted);font-size:13.5px;margin-top:6px}
+  main{max-width:960px;margin:0 auto;padding:24px 20px 80px}
+  h2{color:var(--accent);font-size:19px;margin:36px 0 10px;
+     border-bottom:1px solid var(--panel2);padding-bottom:6px}
+  h2 .lang{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;
+           padding:2px 9px;margin-right:8px;vertical-align:2px}
+  h2 .de{background:#f0a832;color:#222} h2 .en{background:#2596be;color:#fff}
+  h3{font-size:15.5px;margin:18px 0 6px}
+  table{border-collapse:collapse;width:100%;margin:12px 0;font-size:13.5px}
+  th,td{border:1px solid var(--panel2);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:var(--panel2)}
+  code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  code{background:var(--panel2);padding:2px 6px;border-radius:6px}
+  pre{background:var(--panel2);padding:12px;border-radius:var(--radius);overflow-x:auto}
+  .box{background:var(--panel);border-radius:var(--radius);padding:13px 16px;margin:12px 0}
+  .pass{border-left:4px solid var(--green)} .warn{border-left:4px solid var(--amber)}
+  .fail{border-left:4px solid var(--red)}
+  .tag{display:inline-block;font-size:11.5px;font-weight:800;border-radius:99px;padding:2px 10px;margin-right:6px}
+  .tag.pass{background:var(--green);color:#fff} .tag.warn{background:var(--amber);color:#222}
+  .tag.fail{background:var(--red);color:#fff} .tag.info{background:var(--accent2);color:#fff}
+  .kpis{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}
+  .kpi{flex:1;min-width:135px;background:var(--panel);border-radius:var(--radius);padding:14px;text-align:center}
+  .kpi .v{font-size:24px;font-weight:800;color:var(--accent)}
+  .kpi .l{font-size:12px;color:var(--muted)}
+  .muted{color:var(--muted)} .sm{font-size:13px}
+  .good{color:var(--green);font-weight:700} .bad{color:var(--red);font-weight:700}
+  .amber{color:var(--amber);font-weight:700}
+  footer{color:var(--muted);font-size:12.5px;text-align:center;padding:18px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Auralis <b>AI</b> — Test Report · TestDataSet DE + EN</h1>
+  <div class="meta">13 real doctor-patient conversations · 192.4 min total audio ·
+  Executed 2026-06-12 · sandboxed Linux, Python 3.10, stub ASR (weights not downloadable
+  here — see §5) · sections: A = German, B = English</div>
+</header>
+<main>
+
+<h2>1. Executive summary</h2>
+<div class="kpis">
+  <div class="kpi"><div class="v">13 / 13</div><div class="l">files processed full-length (9 DE + 4 EN)</div></div>
+  <div class="kpi"><div class="v">192.4 min</div><div class="l">audio streamed through live pipeline</div></div>
+  <div class="kpi"><div class="v">691</div><div class="l">utterances segmented (457 DE / 234 EN)</div></div>
+  <div class="kpi"><div class="v">0</div><div class="l">crashes, WS errors, dropped streams</div></div>
+  <div class="kpi"><div class="v">20/20</div><div class="l">regression unit tests pass</div></div>
+</div>
+<div class="box pass"><span class="tag pass">PASS</span>
+  Both language pipelines ingest real conversation audio (MP3 and WAV, 44.1–48 kHz,
+  mono/stereo) without errors. German content checks (flagger, negation handling,
+  ARZTBRIEF section sorting, grounding) all behave correctly — including the
+  double-negation case that must NOT be rewritten ("kann ich nicht ausschließen" stayed
+  verbatim). ERR-001 from the previous cycle (chunk-dependent silence gate) remains fixed
+  and was re-validated on 131 additional minutes of German audio.</div>
+<div class="box warn"><span class="tag warn">LIMITATION</span>
+  ASR ran in stub mode (sandbox cannot fetch Whisper weights), so transcription accuracy
+  and flagger recall on the *spoken* content remain unmeasured here. §5 has the exact
+  local commands per language.</div>
+
+<!-- ===================== SECTION A: GERMAN ===================== -->
+<h2><span class="lang de">DE</span>Section A — German conversations (9 files, 131.3 min)</h2>
+<p class="sm">Source: medizinische Fachsprachprüfung (FSP) training dialogues — scripted but
+realistic Arzt-Patient anamnesis conversations at C1 medical German, covering Divertikulitis,
+Pneumonie (×2), Koronarsyndrom, Rückenschmerz, Appendizitis, Mononukleose,
+Fibromyalgie/Reizdarm, Tuberkulose. Format: MP3 (44.1 kHz), converted to 16 kHz mono on
+ingest (as the PWA does).</p>
+
+<h3>A.1 Streaming results (lang=de)</h3>
+<table>
+  <tr><th>File (case)</th><th>Audio</th><th>Utterances</th><th>Avg len</th><th>Forced 25 s cuts</th><th>Speech RMS p50/p95</th><th>Errors</th></tr>
+  <tr><td>Akute Divertikulitis</td><td>10.5 min</td><td>29</td><td>21.7 s</td><td class="amber">23 (79%)</td><td>1063 / 2366</td><td class="good">0</td></tr>
+  <tr><td>Pneumonie (C1-Dialog)</td><td>10.2 min</td><td>30</td><td>20.5 s</td><td class="amber">23 (77%)</td><td>1144 / 2412</td><td class="good">0</td></tr>
+  <tr><td>Koronarsyndrom (FSP Teil 1)</td><td>15.3 min</td><td>51</td><td>18.0 s</td><td>23 (45%)</td><td>879 / 3276</td><td class="good">0</td></tr>
+  <tr><td>Pneumonie (FSP Teil 1)</td><td>25.4 min</td><td>113</td><td>13.5 s</td><td class="good">24 (21%)</td><td>1554 / 6521</td><td class="good">0</td></tr>
+  <tr><td>Starker Rückenschmerz</td><td>13.2 min</td><td>50</td><td>15.8 s</td><td>18 (36%)</td><td>1536 / 6870</td><td class="good">0</td></tr>
+  <tr><td>Appendizitis</td><td>20.6 min</td><td>68</td><td>18.2 s</td><td>30 (44%)</td><td>1725 / 7024</td><td class="good">0</td></tr>
+  <tr><td>Infektiöse Mononukleose</td><td>17.6 min</td><td>63</td><td>16.8 s</td><td>23 (37%)</td><td>655 / 2190</td><td class="good">0</td></tr>
+  <tr><td>Fibromyalgie/Reizdarm/Angst</td><td>10.4 min</td><td>28</td><td>22.4 s</td><td class="amber">23 (82%)</td><td>1908 / 4708</td><td class="good">0</td></tr>
+  <tr><td>Verdacht auf Tuberkulose</td><td>8.2 min</td><td>25</td><td>19.7 s</td><td>18 (72%)</td><td>888 / 2432</td><td class="good">0</td></tr>
+  <tr><th>Total / avg</th><th>131.3 min</th><th>457</th><th>—</th><th class="amber">205 (45%)</th><th>—</th><th class="good">0</th></tr>
+</table>
+<p class="sm">MP3 decode, silence analysis (10th-percentile RMS ≈ 0 in all files — clean
+pauses exist), and 25-minute single-stream stability all clean. Pipeline overhead for the
+full 131 min: ≈9.7 s (ASR excluded).</p>
+
+<h3>A.2 German content-level checks (model-free, real results)</h3>
+<p class="sm">Since stub ASR yields no spoken text, the German safety chain was exercised
+with FSP-style clinical sentences matching these cases:</p>
+<table>
+  <tr><th>Input sentence</th><th>Expected</th><th>Result</th></tr>
+  <tr><td>"Der Patient klagt über Fieber und Husten seit fünf Tagen."</td><td>clean</td><td><span class="tag pass">PASS</span> no flags</td></tr>
+  <tr><td>"Bei der Auskultation … abgeschwächtes Atemgeräusch rechts basal."</td><td>clean</td><td><span class="tag pass">PASS</span> no flags</td></tr>
+  <tr><td>"Eine Tuberkulose kann ich derzeit <b>nicht</b> ausschließen."</td><td>check (negation)</td><td><span class="tag pass">PASS</span> 'nicht' flagged</td></tr>
+  <tr><td>"Es besteht eine bekannte <b>Hypertonie</b> …"</td><td>critical (pair)</td><td><span class="tag pass">PASS</span> Hypotonie-confusion flagged</td></tr>
+  <tr><td>"<b>Kein</b> Hinweis auf eine Appendizitis …"</td><td>check (negation)</td><td><span class="tag pass">PASS</span> 'Kein' flagged</td></tr>
+  <tr><td>"Der Blutdruck liegt bei 145 zu 90, der Puls bei 88."</td><td>clean</td><td><span class="tag pass">PASS</span> no flags</td></tr>
+</table>
+<p class="sm">ARZTBRIEF generation (<code>/api/generate-note</code>, lang=de) on the
+combined transcript: correct section sorting (Auskultation/Blutdruck → OBJEKTIV;
+Tuberkulose-Ausschluss + Verdacht Pneumonie → BEURTEILUNG; Amoxicillin/Kontrolle → PLAN),
+zero grounding issues, and crucially <b>"kann ich nicht ausschließen" was NOT rewritten</b>
+to "Ausschluss von Tuberkulose" — the polarity logic only rewrites when the note line lost
+a negation the transcript has, which is the correct behaviour for this double-negative.</p>
+
+<h3>A.3 German-specific findings</h3>
+<table>
+  <tr><th>ID</th><th>Severity</th><th>Finding</th><th>Status</th></tr>
+  <tr><td>WARN-DE-1</td><td><span class="tag warn">minor</span></td>
+      <td>Forced-cut rate is higher on DE (45%) than EN (35%), and worst (77–82%) on the
+      studio-produced dialogues (Divertikulitis, Pneumonie-C1, Fibromyalgie): tightly
+      edited audio with few ≥0.7 s pauses. Live consultations pause naturally, so impact
+      is mainly cosmetic (longer transcript blocks). Tunable via
+      <code>SILENCE_MS_TO_CUT</code> / <code>MAX_UTTER_MS</code>.</td>
+      <td>open (accepted)</td></tr>
+  <tr><td>INFO-DE-1</td><td><span class="tag info">info</span></td>
+      <td>Filenames contain umlauts and special characters (ä, ü, &amp;, commas) — handled
+      correctly end-to-end (conversion, streaming, reporting).</td>
+      <td>—</td></tr>
+  <tr><td>WARN-DE-2</td><td><span class="tag warn">env</span></td>
+      <td>Spoken German content untested (stub ASR): whether Whisper transcribes
+      "Divertikulitis", "Pfeiffersches Drüsenfieber" etc. correctly — and whether the
+      flagger then fires on real misrecognitions — needs the local run (§5).</td>
+      <td>open</td></tr>
+</table>
+
+<!-- ===================== SECTION B: ENGLISH ===================== -->
+<h2><span class="lang en">EN</span>Section B — English conversations (4 files, 61.1 min)</h2>
+<p class="sm">Source: recorded doctor-patient consultations (<code>D0420/D0421</code> series),
+WAV 48 kHz stereo. This is the dataset that exposed ERR-001 in the previous cycle; results
+below are from the current fixed server.</p>
+
+<h3>B.1 Streaming results (lang=en)</h3>
+<table>
+  <tr><th>File</th><th>Audio</th><th>Utterances</th><th>Avg len</th><th>Forced 25 s cuts</th><th>Errors</th></tr>
+  <tr><td><code>D0420-S1-T01.wav</code></td><td>16.6 min</td><td>66</td><td>15.1 s</td><td>23 (35%)</td><td class="good">0</td></tr>
+  <tr><td><code>D0420-S1-T02.wav</code></td><td>2.8 min</td><td>10</td><td>16.7 s</td><td>4 (40%)</td><td class="good">0</td></tr>
+  <tr><td><code>D0420-S1-T05.wav</code></td><td>12.4 min</td><td>38</td><td>19.6 s</td><td>20 (53%)</td><td class="good">0</td></tr>
+  <tr><td><code>D0421-S3-T03.wav</code></td><td>29.3 min</td><td>120</td><td>14.7 s</td><td class="good">34 (28%)</td><td class="good">0</td></tr>
+  <tr><th>Total</th><th>61.1 min</th><th>234</th><th>—</th><th>81 (35%)</th><th class="good">0</th></tr>
+</table>
+
+<h3>B.2 ERR-001 (found by this dataset, fixed, re-validated)</h3>
+<div class="box fail"><span class="tag fail">ERR-001 · FIXED</span>
+  <b>Silence detection depended on network chunk size.</b> RMS was computed per arriving
+  chunk; large chunks mixing speech and pause averaged above the threshold so the silence
+  gate never fired — 80% of utterances were forced cuts (160 utterances, avg 21.5–24.8 s).
+  Fix: the server now analyses fixed 100 ms windows inside the stream regardless of chunk
+  size. After fix: 234 utterances, avg 14.7–19.6 s, forced cuts 35%. The German batch
+  (different codec, levels, language) re-confirmed the fix on first pass.</div>
+
+<h3>B.3 English-specific checks carried in this cycle</h3>
+<table>
+  <tr><th>Check</th><th>Result</th></tr>
+  <tr><td>SOAP-schema note generation (Chief Complaint / HPI / PMH / Objective / Assessment / Plan) via <code>/api/generate-note</code> lang=en</td>
+      <td><span class="tag pass">PASS</span> (incl. "rule out pneumonia" → kept negated; BP line → OBJECTIVE)</td></tr>
+  <tr><td>EN grounding: fabricated OBJECTIVE finding removed; unsupported ASSESSMENT flagged "UNSUPPORTED — physician review required"</td>
+      <td><span class="tag pass">PASS</span> (unit tests 3/3)</td></tr>
+  <tr><td>Prior cycle, Kaggle corpus (6,661 EN transcripts): 0 false criticals after PREFIX_ALLOWLIST fix; 4.65% true negation flags</td>
+      <td><span class="tag pass">HELD</span></td></tr>
+</table>
+
+<!-- ===================== COMMON ===================== -->
+<h2>3. Combined findings register</h2>
+<table>
+  <tr><th>ID</th><th>Scope</th><th>Severity</th><th>Finding</th><th>Status</th></tr>
+  <tr><td>ERR-001</td><td>both</td><td><span class="tag fail">major</span></td><td>Chunk-size-dependent silence gate → segmentation collapse on batched audio</td><td class="good">FIXED + re-validated (DE & EN)</td></tr>
+  <tr><td>WARN-DE-1</td><td>DE</td><td><span class="tag warn">minor</span></td><td>High forced-cut rate on produced studio dialogues (77–82%)</td><td>accepted; tunable</td></tr>
+  <tr><td>WARN-DE-2</td><td>DE</td><td><span class="tag warn">env</span></td><td>Spoken-German ASR + flagger recall unmeasured (stub)</td><td>run locally</td></tr>
+  <tr><td>WARN-001</td><td>EN</td><td><span class="tag warn">minor</span></td><td>35% forced cuts on continuous dialogue (by-design bound)</td><td>accepted</td></tr>
+  <tr><td>WARN-002</td><td>both</td><td><span class="tag warn">minor</span></td><td>Fixed silence threshold lacks noise-floor adaptivity for loud rooms</td><td>open improvement</td></tr>
+</table>
+
+<h2>4. Regression suite</h2>
+<table>
+  <tr><th>Suite</th><th>Result</th></tr>
+  <tr><td><code>python flagger.py</code> — 11 tests (pairs, prefix allowlist, negation DE/EN, confidence)</td><td><span class="tag pass">11/11 PASS</span></td></tr>
+  <tr><td><code>python note.py</code> — 9 grounding tests (DE ARZTBRIEF + EN SOAP)</td><td><span class="tag pass">9/9 PASS</span></td></tr>
+</table>
+
+<h2>5. Completing the untested part (your Mac, real Whisper)</h2>
+<pre>cd backend && pip install -r requirements.txt websockets
+uvicorn server:app --port 8000                                  # terminal 1
+
+# German (MP3s convert automatically via ffmpeg/afconvert):
+python test_batch.py ../TestDataSet/DE --lang de --report report_de.md
+
+# English:
+python test_batch.py ../TestDataSet/EN --lang en --report report_en.md</pre>
+<p class="sm">The markdown reports will contain the real transcribed conversation text per
+utterance with all safety flags — inspect whether clinical terms (Divertikulitis,
+Koronarsyndrom, …) are transcribed correctly and whether misrecognitions trigger flags.
+CPU tip: <code>WHISPER_MODEL=small</code> for a first pass; <code>large-v3</code> for the
+German accuracy that matters.</p>
+
+<h2>6. Verdict</h2>
+<div class="box pass">Three hours of real bilingual consultation audio, zero pipeline
+failures. The German batch confirmed last cycle's segmentation fix generalises across
+codec, language, and recording style, and the German safety chain (flagger → section
+sorting → grounding → double-negation handling) passed every content check. What stands
+between this and a production-quality verdict is exactly one thing, unchanged: real ASR
+quality on German clinical speech — measurable only outside this sandbox, commands in §5.</div>
+
+<footer>Auralis AI test report · TestDataSet DE+EN cycle · generated by automated test run ·
+segmentation & content-logic results final; transcription quality pending local run</footer>
+</main>
+</body>
+</html>

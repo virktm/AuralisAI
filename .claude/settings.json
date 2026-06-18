@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pkill -f \"http.server 8123\")",
+      "Read(//Users/arunthomas/07_MyAppDev/15_Auralis-AI /**)",
+      "Read(//Users/arunthomas/07_MyAppDev/15_Auralis-AI /backend/**)",
+      "Bash(grep -n \"setup\\\\.sh\" \"/Users/arunthomas/07_MyAppDev/15_Auralis-AI /AuralisAI.md\")",
+      "Bash(grep -n \"^setLang\\\\|\\);$\" \"/Users/arunthomas/07_MyAppDev/15_Auralis-AI /frontend/index.html\")",
+      "Bash(node -e ' *)"
+    ],
+    "additionalDirectories": [
+      "/Users/arunthomas/07_MyAppDev/15_Auralis-AI /frontend",
+      "/Users/arunthomas/07_MyAppDev/15_Auralis-AI "
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+# Model weights — multi-GB, GitHub blocks files over 100MB anyway.
+*.gguf
+Llama-3.2-3B-Model/
+MedGemma-Model/
+
+# Python virtual environments
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Test data (audio/image samples, not source code)
+TestDataSet/
+
+# OS cruft
+.DS_Store

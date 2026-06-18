@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auralis AI — Setup Guide</title>
+<style>
+  :root{
+    --bg:#faf9f7; --card:#ffffff; --text:#1f2536; --muted:#6f7787;
+    --line:rgba(25,30,60,.09); --line2:rgba(25,30,60,.16);
+    --coral:#ee8b60; --pink:#e87fae; --violet:#9b7bf2; --blue:#6da9e8;
+    --amber:#d97706; --amber-wash:linear-gradient(135deg,#fff8e8,#fdeed8);
+    --red:#dc2626;
+    --green:#16a34a; --green-wash:linear-gradient(135deg,#eafbf1,#e2f7ea);
+    --grad:linear-gradient(120deg,#f6a26b,#ee7fae,#9f7bf5);
+    --radius:18px;
+    --shadow:0 10px 32px -14px rgba(60,40,90,.18);
+  }
+  *{box-sizing:border-box} html,body{margin:0;padding:0}
+  body{background:var(--bg); color:var(--text); overflow-x:hidden;
+       font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+       padding:0 0 60px}
+  .wrap{max-width:760px; margin:0 auto; padding:0 20px}
+  header{padding:32px 0 18px}
+  header h1{font-size:30px; margin:0 0 6px; font-weight:800}
+  header h1 b{background:var(--grad); -webkit-background-clip:text;
+               background-clip:text; color:transparent}
+  header p{margin:0; color:var(--muted); font-size:15px}
+  .card{background:var(--card); border:1px solid var(--line);
+        border-radius:var(--radius); box-shadow:var(--shadow);
+        padding:22px 24px; margin:20px 0}
+  h2{font-size:19px; margin:0 0 12px; display:flex; align-items:center; gap:8px}
+  h2 .step{display:inline-flex; align-items:center; justify-content:center;
+           width:26px; height:26px; border-radius:50%; background:var(--grad);
+           color:#fff; font-size:13px; font-weight:800; flex:none}
+  p{margin:8px 0}
+  ul{margin:8px 0; padding-left:22px}
+  li{margin:4px 0}
+  table{width:100%; border-collapse:collapse; font-size:14.5px; margin-top:6px}
+  th,td{text-align:left; padding:8px 10px; border-bottom:1px solid var(--line)}
+  th{color:var(--muted); font-weight:700; font-size:12.5px;
+     text-transform:uppercase; letter-spacing:.04em}
+  tr:last-child td{border-bottom:none}
+  pre{background:#1f2536; color:#e8eaf2; border-radius:12px; padding:14px 16px;
+      overflow-x:auto; font-size:13.5px; line-height:1.6; margin:10px 0}
+  code{font-family:"SF Mono",Menlo,Consolas,monospace; font-size:.92em}
+  p code, li code{background:#f1f0ee; border:1px solid var(--line2);
+       border-radius:6px; padding:2px 6px}
+  .note{background:var(--amber-wash); border:1px solid rgba(217,119,6,.25);
+        border-radius:12px; padding:10px 14px; font-size:14px; margin:12px 0}
+  .ok{background:var(--green-wash); border:1px solid rgba(22,163,74,.25);
+      border-radius:12px; padding:10px 14px; font-size:14px; margin:12px 0}
+  .badge{display:inline-block; font-size:11px; padding:3px 10px; border-radius:99px;
+         font-weight:700; margin-left:6px}
+  .badge.req{background:#f1f0ee; color:var(--muted); border:1px solid var(--line)}
+  .badge.opt{background:var(--amber-wash); color:var(--amber);
+             border:1px solid rgba(217,119,6,.25)}
+  a{color:var(--violet); font-weight:600; text-decoration:none}
+  a:hover{text-decoration:underline}
+  footer{color:var(--muted); font-size:13px; text-align:center; margin-top:30px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Aur<b>alis</b> AI — Setup Guide</h1>
+  <p>Step-by-step installation of the bilingual clinical scribe PWA on your laptop. Everything runs locally — no cloud, no patient data leaves the machine.</p>
+</header>
+
+<div class="card">
+  <h2>Hardware &amp; RAM requirements</h2>
+  <table>
+    <tr><th>Tier</th><th>CPU</th><th>RAM</th><th>Free disk</th></tr>
+    <tr>
+      <td><b>Minimum</b></td>
+      <td>4-core (Apple Silicon M1/M2/M3 or modern x86)</td>
+      <td>8 GB</td>
+      <td>~10 GB</td>
+    </tr>
+    <tr>
+      <td><b>Recommended</b></td>
+      <td>same, with headroom</td>
+      <td>16 GB</td>
+      <td>~15 GB</td>
+    </tr>
+    <tr>
+      <td><b>+ Vision (clinical photos)</b> <span class="badge opt">optional</span></td>
+      <td>—</td>
+      <td>+4–6 GB</td>
+      <td>+5 GB (MedGemma 4B)</td>
+    </tr>
+  </table>
+  <p style="margin-top:12px">
+    No GPU required. The 16 GB tier gives comfortable headroom to run the
+    speech-to-text model (faster-whisper) and the note-generation LLM
+    (<code>llama3.2:3b</code>) at the same time, alongside the browser.
+    An Nvidia GPU is optional and only speeds up transcription
+    (<code>WHISPER_DEVICE=cuda</code>).
+  </p>
+  <p>Disk usage breakdown: faster-whisper <code>medium</code> model
+    (~1.5 GB) + <code>llama3.2:3b</code> (~2 GB) + Python dependencies
+    (~1 GB). MedGemma 4B (vision) adds ~5 GB if you use the clinical
+    photo feature.</p>
+</div>
+
+<div class="card">
+  <h2>Models used</h2>
+  <table>
+    <tr><th>Stage</th><th>Model</th><th>Size</th><th>Pulled by</th></tr>
+    <tr>
+      <td>Speech-to-text</td>
+      <td>faster-whisper <code>medium</code></td>
+      <td>~1.5 GB</td>
+      <td>auto-downloaded on first transcription (Python package, not Ollama)</td>
+    </tr>
+    <tr>
+      <td>Clinical vision <span class="badge opt">optional</span></td>
+      <td><code>medgemma</code></td>
+      <td>~5 GB</td>
+      <td><code>./run.sh</code> (via Ollama)</td>
+    </tr>
+    <tr>
+      <td>Note generation</td>
+      <td><code>llama3.2:3b</code></td>
+      <td>~2 GB</td>
+      <td><code>./run.sh</code> (via Ollama)</td>
+    </tr>
+  </table>
+  <p style="margin-top:12px">All three run fully locally — none of this
+  data leaves your machine. <code>./run.sh</code> pulls the two Ollama
+  models automatically (Step 2 below); faster-whisper downloads itself the
+  first time you speak into the app.</p>
+</div>
+
+<div class="card">
+  <h2>Prerequisites</h2>
+  <ul>
+    <li><b>Python 3.10+</b> <span class="badge req">required</span> —
+      check with:
+      <pre>python3 --version</pre>
+    </li>
+    <li><b>Ollama</b> <span class="badge req">required for note generation</span> —
+      nothing to install manually. Just run <code>./run.sh</code>: if Ollama
+      isn't found, it offers to install it via Homebrew, then pulls
+      <code>medgemma</code> (~5 GB, image description) and
+      <code>llama3.2:3b</code> (~2 GB, note generation) from Ollama's
+      registry — skipping any model already installed.
+    </li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2><span class="step">1</span> Get the project</h2>
+  <p>Clone the repository onto your laptop, then open a terminal in it:</p>
+  <pre>git clone https://github.com/virktm/AuralisAI.git
+cd AuralisAI</pre>
+</div>
+
+<div class="card">
+  <h2><span class="step">2</span> Run it</h2>
+  <pre>cd backend
+./run.sh</pre>
+  <p>One script, safe to run any time. The first time, it:</p>
+  <ul>
+    <li>creates a Python virtual environment (<code>backend/venv</code>)</li>
+    <li>installs all dependencies from <code>requirements.txt</code>
+      (including faster-whisper) — skips anything already installed</li>
+    <li>checks for Ollama and pulls <code>medgemma</code> (image
+      description) and <code>llama3.2:3b</code> (note generation) if
+      they're not already installed (~7 GB combined — the slow part on a
+      home connection, give it time)</li>
+    <li>starts the server on port 8000</li>
+  </ul>
+  <div class="note">
+    Every step above skips itself if already done — re-running
+    <code>./run.sh</code> later (day-to-day use) just starts the server
+    in a second or two, with no re-downloading.
+  </div>
+  <div class="ok">
+    Once you see <code>Uvicorn running on http://0.0.0.0:8000</code>, the
+    app is ready.
+  </div>
+</div>
+
+<div class="card">
+  <h2><span class="step">3</span> Open the app</h2>
+  <p>On the same laptop, open:</p>
+  <pre>http://localhost:8000</pre>
+  <p>Grant microphone permission when prompted. You can install it as an
+  app via "Add to Home Screen" / the browser's install icon (it's a PWA).</p>
+</div>
+
+<div class="card">
+  <h2>Vision setup <span class="badge opt">optional</span> — clinical photos</h2>
+  <p><code>./run.sh</code> already pulls <code>medgemma</code> (~5 GB)
+  automatically in Step 2 above. Only run this manually if you skipped
+  Ollama during setup and want to add vision support later:</p>
+  <pre>ollama pull medgemma</pre>
+  <p>Runs locally — patient images never leave the machine. See
+  <code>AuralisAI.md</code> for the describe-not-diagnose behaviour this
+  model is prompted to follow.</p>
+</div>
+
+<div class="card">
+  <h2>Downloading models directly from Hugging Face <span class="badge opt">alternative</span></h2>
+  <p>Use this instead of <code>ollama pull</code> when you need a specific
+  GGUF quantization, or a model that isn't in Ollama's registry (e.g. a
+  community MedGemma GGUF build).</p>
+  <ul>
+    <li>Gated repos (like Google's MedGemma) require a free Hugging Face
+      account, then clicking <b>"Agree and access repository"</b> on the
+      model page before any download works.</li>
+    <li>Recommended non-browser method:
+      <pre>pip install huggingface_hub
+huggingface-cli download &lt;repo_id&gt; &lt;filename&gt; --local-dir &lt;dir&gt;</pre>
+    </li>
+  </ul>
+  <p>Downloaded weights stay on your disk — same local-only privacy posture
+  as Ollama-pulled models. Point your loader (e.g. <code>WHISPER_MODEL</code>,
+  or a custom GGUF runner) at the local file path.</p>
+</div>
+
+<div class="card">
+  <h2>Using it on a phone</h2>
+  <p>Make sure the phone is on the <b>same Wi-Fi network</b> as the
+  laptop, then find the laptop's local IP address (e.g.
+  <code>System Settings → Wi-Fi → Details</code> on macOS) and open:</p>
+  <pre>http://&lt;laptop-ip&gt;:8000</pre>
+  <p>For real clinical use, browsers require HTTPS for microphone access
+  outside <code>localhost</code> — see <code>AuralisAI.md</code> for
+  reverse-proxy/TLS setup notes.</p>
+</div>
+
+<div class="card">
+  <h2>Day-to-day use</h2>
+  <p>Same command every time:</p>
+  <pre>cd backend
+./run.sh</pre>
+  <p>It re-checks deps and models each time but skips anything already
+  installed, so day-to-day startup is fast.</p>
+</div>
+
+<div class="card">
+  <h2>Troubleshooting</h2>
+  <ul>
+    <li><b>"zsh: command not found: run.sh"</b> — the current directory
+      isn't on your <code>PATH</code>. Run it as
+      <code>./run.sh</code> (with the leading <code>./</code>).</li>
+    <li><b>"address already in use" on port 8000</b> — a server is already
+      running. Either use it as-is, or stop the existing process before
+      starting a new one.</li>
+    <li><b>Microphone access denied</b> — on macOS: System Settings →
+      Privacy &amp; Security → Microphone → enable your browser. Then
+      reload the page.</li>
+    <li><b>"Signal sehr leise" / very quiet mic warning</b> — if you're
+      testing by playing audio from another device's speaker, turn off
+      "Echo/noise suppression" in the mic panel — browsers otherwise treat
+      played-back audio as echo and suppress it.</li>
+    <li><b>Note generation looks like a verbatim transcript copy</b> — this
+      means Ollama isn't reachable. Make sure the Ollama app is running and
+      that <code>llama3.2:3b</code> finished downloading
+      (<code>ollama list</code>).</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>Pushing this project to GitHub <span class="badge opt">for developers</span></h2>
+  <div class="note">
+    Never commit model weights or virtual environments —
+    <code>Llama-3.2-3B-Model/</code>, <code>.venv/</code>,
+    <code>backend/venv/</code> are multi-GB, and GitHub hard-blocks any file
+    over 100MB.
+  </div>
+  <p>Add a <code>.gitignore</code> first:</p>
+  <pre>*.gguf
+venv/
+.venv/
+__pycache__/</pre>
+  <p>Then initialize and push:</p>
+  <pre>git init
+git add .
+git commit -m "Initial commit"
+git remote add origin &lt;your-repo-url&gt;
+git push -u origin main</pre>
+  <p>Anyone who clones the repo runs <code>./run.sh</code> to regenerate
+  the venv and re-pull the models — that's the reproducibility step, not
+  shipping binaries in git.</p>
+</div>
+
+<footer>
+  For architecture, model details, and the full technical reference, see
+  <code>AuralisAI.md</code> in the project root.
+</footer>
+
+</div>
+</body>
+</html>
